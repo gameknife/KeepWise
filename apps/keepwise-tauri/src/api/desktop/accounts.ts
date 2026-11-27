@@ -24,6 +24,7 @@ export type UpsertAccountCatalogEntryRequest = {
 
 export type DeleteAccountCatalogEntryRequest = {
   account_id?: string;
+  delete_related_records?: boolean;
 };
 
 export type AccountCatalogRow = {
@@ -67,11 +68,20 @@ export type AccountCatalogUpsertPayload = {
       };
 };
 
+export type AccountCatalogReferenceCounts = {
+  transaction_count: number;
+  investment_record_count: number;
+  asset_valuation_count: number;
+  legacy_asset_count: number;
+  account_note_count: number;
+  reconciliation_count: number;
+};
+
 export type AccountCatalogDeletePayload = {
-  deleted: true;
   account_id: string;
   account_name: string;
-};
+  related_records: AccountCatalogReferenceCounts;
+} & ({ deleted: true } | { deleted: false; requires_confirmation: true });
 
 export type AccountNotesQueryRequest = {
   account_id?: string;

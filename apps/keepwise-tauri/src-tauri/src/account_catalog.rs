@@ -1,4 +1,4 @@
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, TransactionBehavior};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::path::Path;
@@ -35,6 +35,7 @@ pub struct UpsertAccountCatalogEntryRequest {
 #[derive(Debug, Deserialize)]
 pub struct DeleteAccountCatalogEntryRequest {
     pub account_id: Option<String>,
+    pub delete_related_records: Option<bool>,
 }
 
 fn cents_to_yuan_text(cents: i64) -> String {
@@ -407,46 +408,98 @@ pub fn delete_account_catalog_entry_at_db_path(
         return Err("account_id 必填".to_string());
     }
 
-    let conn = Connection::open(db_path).map_err(|e| format!("打开数据库失败: {e}"))?;
+    let mut conn = Connection::open(db_path).map_err(|e| format!("打开数据库失败: {e}"))?;
     conn.execute_batch("PRAGMA foreign_keys = ON;")
         .map_err(|e| format!("设置 foreign_keys 失败: {e}"))?;
 
-    let (_id, account_name, _account_type) = load_account_row_by_id(&conn, &account_id)?;
-    let tx_count = conn
+    let tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|e| format!("开始事务失败: {e}"))?;
+    let (_id, account_name, _account_type) = load_account_row_by_id(&tx, &account_id)?;
+    let tx_count = tx
         .query_row(
             "SELECT COUNT(*) FROM transactions WHERE account_id = ?1",
             [account_id.clone()],
             |row| row.get::<_, i64>(0),
         )
         .map_err(|e| format!("统计 transactions 失败: {e}"))?;
-    let inv_count = conn
+    let inv_count = tx
         .query_row(
             "SELECT COUNT(*) FROM investment_records WHERE account_id = ?1",
             [account_id.clone()],
             |row| row.get::<_, i64>(0),
         )
         .map_err(|e| format!("统计 investment_records 失败: {e}"))?;
-    let asset_count = conn
+    let asset_count = tx
         .query_row(
             "SELECT COUNT(*) FROM account_valuations WHERE account_id = ?1",
             [account_id.clone()],
             |row| row.get::<_, i64>(0),
         )
         .map_err(|e| format!("统计 account_valuations 失败: {e}"))?;
+    let legacy_asset_count = tx
+        .query_row(
+            "SELECT COUNT(*) FROM assets WHERE account_id = ?1",
+            [&account_id],
+            |row| row.get::<_, i64>(0),
+        )
+        .map_err(|e| format!("统计 assets 失败: {e}"))?;
+    let note_count = tx
+        .query_row(
+            "SELECT COUNT(*) FROM account_notes WHERE account_id = ?1",
+            [&account_id],
+            |row| row.get::<_, i64>(0),
+        )
+        .map_err(|e| format!("统计账户备注失败: {e}"))?;
+    let reconciliation_count = tx
+        .query_row(
+            "SELECT COUNT(*) FROM reconciliations WHERE transaction_id IN (SELECT id FROM transactions WHERE account_id = ?1)",
+            [&account_id],
+            |row| row.get::<_, i64>(0),
+        )
+        .map_err(|e| format!("统计对账记录失败: {e}"))?;
+    let related_records = json!({
+        "transaction_count": tx_count,
+        "investment_record_count": inv_count,
+        "asset_valuation_count": asset_count,
+        "legacy_asset_count": legacy_asset_count,
+        "account_note_count": note_count,
+        "reconciliation_count": reconciliation_count,
+    });
 
-    if tx_count > 0 || inv_count > 0 || asset_count > 0 {
-        return Err(format!(
-            "账户仍被引用，不能删除（transactions={tx_count}, investments={inv_count}, assets={asset_count}）"
-        ));
+    if !req.delete_related_records.unwrap_or(false)
+        && tx_count + inv_count + asset_count + legacy_asset_count + note_count > 0
+    {
+        return Ok(json!({
+            "deleted": false,
+            "requires_confirmation": true,
+            "account_id": account_id,
+            "account_name": account_name,
+            "related_records": related_records,
+        }));
     }
 
-    conn.execute("DELETE FROM accounts WHERE id = ?1", [account_id.clone()])
+    for table in [
+        "transactions",
+        "investment_records",
+        "account_valuations",
+        "assets",
+    ] {
+        tx.execute(
+            &format!("DELETE FROM {table} WHERE account_id = ?1"),
+            [&account_id],
+        )
+        .map_err(|e| format!("删除账户关联记录失败（{table}）: {e}"))?;
+    }
+    tx.execute("DELETE FROM accounts WHERE id = ?1", [&account_id])
         .map_err(|e| format!("删除账户失败: {e}"))?;
+    tx.commit().map_err(|e| format!("提交事务失败: {e}"))?;
 
     Ok(json!({
         "deleted": true,
         "account_id": account_id,
         "account_name": account_name,
+        "related_records": related_records,
     }))
 }
 
@@ -479,45 +532,181 @@ pub fn delete_account_catalog_entry(
 
 #[cfg(test)]
 mod tests {
-    use super::{upsert_account_catalog_entry_at_db_path, UpsertAccountCatalogEntryRequest};
+    use super::{
+        delete_account_catalog_entry_at_db_path, upsert_account_catalog_entry_at_db_path,
+        DeleteAccountCatalogEntryRequest, UpsertAccountCatalogEntryRequest,
+    };
+    use crate::test_support::{apply_all_migrations_for_test, create_temp_test_db};
     use rusqlite::Connection;
     use serde_json::Value;
-    use std::fs;
-    use std::path::{Path, PathBuf};
-    use uuid::Uuid;
+    use std::path::PathBuf;
 
-    fn repo_root() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .expect("src-tauri parent")
-            .parent()
-            .expect("app root parent")
-            .parent()
-            .expect("repo root")
-            .to_path_buf()
+    fn delete_request(confirmed: Option<bool>) -> DeleteAccountCatalogEntryRequest {
+        DeleteAccountCatalogEntryRequest {
+            account_id: Some("acct_re_sold".to_string()),
+            delete_related_records: confirmed,
+        }
     }
 
-    fn create_temp_test_db() -> PathBuf {
-        let path =
-            std::env::temp_dir().join(format!("kw_account_catalog_{}.sqlite", Uuid::new_v4()));
-        if path.exists() {
-            let _ = fs::remove_file(&path);
-        }
-        path
+    fn create_property_test_db() -> PathBuf {
+        let db_path = create_temp_test_db();
+        apply_all_migrations_for_test(&db_path);
+        let conn = Connection::open(&db_path).expect("open db");
+        conn.execute_batch(
+            r#"
+            INSERT INTO accounts (id, name, account_type) VALUES
+                ('acct_re_sold', '已售房产', 'other'),
+                ('acct_re_kept', '保留房产', 'other');
+            INSERT INTO account_valuations
+                (id, account_id, account_name, asset_class, snapshot_date, value_cents)
+            VALUES
+                ('sold_1', 'acct_re_sold', '已售房产', 'real_estate', '2026-01-01', 10000000),
+                ('sold_2', 'acct_re_sold', '已售房产', 'real_estate', '2026-02-01', 11000000),
+                ('kept_1', 'acct_re_kept', '保留房产', 'real_estate', '2026-01-01', 20000000);
+            INSERT INTO account_notes (account_id, note_text) VALUES
+                ('acct_re_sold', '已出售'), ('acct_re_kept', '保留');
+            "#,
+        )
+        .expect("insert property records");
+        db_path
     }
 
-    fn apply_all_migrations_for_test(db_path: &Path) {
-        let conn = Connection::open(db_path).expect("open temp db");
-        let mut entries = fs::read_dir(repo_root().join("db/migrations"))
-            .expect("read migrations")
-            .map(|entry| entry.expect("migration dir entry").path())
-            .collect::<Vec<_>>();
-        entries.sort();
-        for path in entries {
-            let sql = fs::read_to_string(&path).expect("read migration sql");
-            conn.execute_batch(&sql)
-                .unwrap_or_else(|e| panic!("apply migration {} failed: {e}", path.display()));
+    fn insert_other_references(conn: &Connection) {
+        conn.execute_batch(
+            r#"
+            INSERT INTO transactions (id, month_key, amount_cents, direction, account_id, source_type)
+            VALUES ('sold_tx', '2026-01', 100, 'income', 'acct_re_sold', 'manual'),
+                   ('kept_tx', '2026-01', 200, 'income', 'acct_re_kept', 'manual');
+            INSERT INTO reconciliations (id, transaction_id, status)
+            VALUES ('sold_rec', 'sold_tx', 'matched'), ('kept_rec', 'kept_tx', 'matched');
+            INSERT INTO investment_records (id, account_id, snapshot_date, total_assets_cents)
+            VALUES ('sold_inv', 'acct_re_sold', '2026-01-01', 100),
+                   ('kept_inv', 'acct_re_kept', '2026-01-01', 200);
+            INSERT INTO assets (id, account_id, snapshot_date, asset_type, value_cents)
+            VALUES ('sold_asset', 'acct_re_sold', '2026-01-01', 'other', 100),
+                   ('kept_asset', 'acct_re_kept', '2026-01-01', 'other', 200);
+            "#,
+        )
+        .expect("insert other references");
+    }
+
+    fn row_count(conn: &Connection, table: &str) -> i64 {
+        conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+            row.get(0)
+        })
+        .expect("query row count")
+    }
+
+    #[test]
+    fn delete_account_with_references_requires_confirmation_without_changing_data() {
+        let db_path = create_property_test_db();
+        let conn = Connection::open(&db_path).expect("open db");
+        for confirmed in [None, Some(false)] {
+            let payload =
+                delete_account_catalog_entry_at_db_path(&db_path, delete_request(confirmed))
+                    .expect("preview deletion");
+            assert_eq!(payload["deleted"], false);
+            assert_eq!(payload["requires_confirmation"], true);
+            assert_eq!(payload["account_name"], "已售房产");
+            assert_eq!(payload["related_records"]["asset_valuation_count"], 2);
+            assert_eq!(payload["related_records"]["account_note_count"], 1);
+            assert_eq!(row_count(&conn, "accounts"), 2);
+            assert_eq!(row_count(&conn, "account_valuations"), 3);
+            assert_eq!(row_count(&conn, "account_notes"), 2);
         }
+    }
+
+    #[test]
+    fn confirmed_property_account_deletion_removes_both_valuations_and_preserves_other_account() {
+        let db_path = create_property_test_db();
+        let payload = delete_account_catalog_entry_at_db_path(&db_path, delete_request(Some(true)))
+            .expect("delete property account");
+        assert_eq!(payload["deleted"], true);
+        assert_eq!(payload["related_records"]["asset_valuation_count"], 2);
+        let conn = Connection::open(&db_path).expect("open db");
+        assert_eq!(row_count(&conn, "accounts"), 1);
+        assert_eq!(row_count(&conn, "account_valuations"), 1);
+        assert_eq!(row_count(&conn, "account_notes"), 1);
+        let remaining_account: String = conn
+            .query_row("SELECT id FROM accounts", [], |row| row.get(0))
+            .expect("query remaining account");
+        assert_eq!(remaining_account, "acct_re_kept");
+        assert_eq!(row_count(&conn, "pragma_foreign_key_check"), 0);
+    }
+
+    #[test]
+    fn confirmed_account_deletion_cleans_up_all_reference_types() {
+        let db_path = create_property_test_db();
+        let conn = Connection::open(&db_path).expect("open db");
+        insert_other_references(&conn);
+        let preview = delete_account_catalog_entry_at_db_path(&db_path, delete_request(None))
+            .expect("preview deletion");
+        for key in [
+            "transaction_count",
+            "investment_record_count",
+            "legacy_asset_count",
+            "reconciliation_count",
+        ] {
+            assert_eq!(preview["related_records"][key], 1, "{key}");
+        }
+        let payload = delete_account_catalog_entry_at_db_path(&db_path, delete_request(Some(true)))
+            .expect("delete account and references");
+        assert_eq!(payload["deleted"], true);
+        for table in [
+            "accounts",
+            "account_valuations",
+            "account_notes",
+            "transactions",
+            "investment_records",
+            "assets",
+            "reconciliations",
+        ] {
+            assert_eq!(row_count(&conn, table), 1, "{table}");
+        }
+        assert_eq!(row_count(&conn, "pragma_foreign_key_check"), 0);
+    }
+
+    #[test]
+    fn account_deletion_failure_rolls_back_all_related_deletions() {
+        let db_path = create_property_test_db();
+        let conn = Connection::open(&db_path).expect("open db");
+        insert_other_references(&conn);
+        conn.execute_batch(
+            "CREATE TRIGGER prevent_account_delete BEFORE DELETE ON accounts
+             BEGIN SELECT RAISE(ABORT, 'test failure'); END;",
+        )
+        .expect("create failure trigger");
+        let error = delete_account_catalog_entry_at_db_path(&db_path, delete_request(Some(true)))
+            .expect_err("account deletion should fail");
+        assert!(error.contains("删除账户失败"));
+        for table in [
+            "accounts",
+            "account_notes",
+            "transactions",
+            "investment_records",
+            "assets",
+            "reconciliations",
+        ] {
+            assert_eq!(row_count(&conn, table), 2, "{table}");
+        }
+        assert_eq!(row_count(&conn, "account_valuations"), 3);
+        assert_eq!(row_count(&conn, "pragma_foreign_key_check"), 0);
+    }
+
+    #[test]
+    fn empty_account_deletion_does_not_require_additional_confirmation() {
+        let db_path = create_temp_test_db();
+        apply_all_migrations_for_test(&db_path);
+        let conn = Connection::open(&db_path).expect("open db");
+        conn.execute(
+            "INSERT INTO accounts (id, name, account_type) VALUES ('acct_re_sold', '空账户', 'other')",
+            [],
+        )
+        .expect("insert empty account");
+        let payload = delete_account_catalog_entry_at_db_path(&db_path, delete_request(None))
+            .expect("delete empty account");
+        assert_eq!(payload["deleted"], true);
+        assert_eq!(row_count(&conn, "accounts"), 0);
     }
 
     #[test]

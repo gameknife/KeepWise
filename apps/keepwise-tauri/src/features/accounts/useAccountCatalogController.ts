@@ -26,9 +26,11 @@ function normalizeKind(raw: unknown): UpsertAccountCatalogEntryRequest["account_
 export function useAccountCatalogController({
   onMutation,
   onChanged,
+  onDeleted,
 }: {
   onMutation: () => void;
   onChanged: () => void;
+  onDeleted?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -126,14 +128,32 @@ export function useAccountCatalogController({
     if (!accountId) return;
     setDeleteBusy(true);
     setDeleteError("");
+    setDeleteResult(null);
     setDeletingId(accountId);
     try {
-      const payload = await deleteAccountCatalogEntry({ account_id: accountId });
+      let payload = await deleteAccountCatalogEntry({ account_id: accountId });
+      if (!payload.deleted) {
+        const counts = payload.related_records;
+        const confirmed = window.confirm(
+          `账户「${payload.account_name}」仍有关联记录：\n${payload.account_id}\n\n`
+          + `交易记录：${counts.transaction_count} 条\n`
+          + `投资记录：${counts.investment_record_count} 条\n`
+          + `资产估值记录：${counts.asset_valuation_count} 条\n`
+          + `历史资产快照：${counts.legacy_asset_count} 条\n`
+          + `账户备注：${counts.account_note_count} 条\n`
+          + `对账记录：${counts.reconciliation_count} 条\n\n`
+          + "确认将账户和以上关联记录一起永久删除？此操作不可撤销，并会影响历史统计。",
+        );
+        if (!confirmed) return;
+        payload = await deleteAccountCatalogEntry({ account_id: accountId, delete_related_records: true });
+      }
+      if (!payload.deleted) throw new Error("账户尚未删除，请重试");
       startTransition(() => setDeleteResult(payload));
       onMutation();
       void refresh();
       void refreshSelectOptions();
       onChanged();
+      onDeleted?.();
     } catch (err) {
       setDeleteError(toErrorMessage(err));
     } finally {

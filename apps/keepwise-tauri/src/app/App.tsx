@@ -85,6 +85,7 @@ function App() {
   const accountCatalogController = useAccountCatalogController({
     onMutation: markLocalMutationForSync,
     onChanged: () => { void handleMetaAccountsQuery(); },
+    onDeleted: refreshAfterAccountDeletion,
   });
   const {
     busy: acctCatalogBusy, error: acctCatalogError, result: acctCatalogResult,
@@ -153,6 +154,16 @@ function App() {
     void handleTransactionsQuery(); void handleConsumptionOverviewQuery();
     void handleInvestmentsListQuery(); void handleAssetValuationsQuery(); void handleMetaAccountsQuery();
     void handleAccountCatalogQuery(); void handleRefreshAccountSelectCatalog();
+  }
+
+  function refreshAfterAccountDeletion() {
+    setImportInvalidationEpoch((epoch) => epoch + 1);
+    void refreshDbStatus(); void handleRefreshAdminDbStats();
+    void handleTransactionsQuery(); void handleInvestmentsListQuery(); void handleAssetValuationsQuery();
+    void handleBudgetOverviewQuery(); void handleBudgetMonthlyReviewQuery();
+    void handleSalaryIncomeOverviewQuery(); void handleConsumptionOverviewQuery();
+    refreshAfterInvestmentMutation();
+    void handleRefreshManualEntryTabMonthCount(); void handleRefreshManualAssetEntryLastDate();
   }
 
   function refreshDataViewsAfterManualSync() {

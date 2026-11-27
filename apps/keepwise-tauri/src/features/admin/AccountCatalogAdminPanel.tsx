@@ -155,7 +155,7 @@ export function AccountCatalogAdminPanel(props: AccountCatalogAdminPanelProps) {
         nextSortState={nextSortState}
         compareSortValues={compareSortValues}
         onDeleteRow={(accountId: string, accountName: string) => {
-          const ok = window.confirm(`确认删除账户「${accountName}」？\n${accountId}\n\n若存在交易/投资/资产引用，系统会阻止删除。`);
+          const ok = window.confirm(`确认删除账户「${accountName}」？\n${accountId}\n\n若存在关联记录，将再次确认是否一起删除。`);
           if (!ok) return;
           void handleAccountCatalogDelete(accountId);
         }}

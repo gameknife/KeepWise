@@ -98,6 +98,7 @@ Current registered command count: **78**.
 - Frontend wrappers expose named request/response types; intentionally dynamic aggregate subtrees are localized as `unknown` at their domain boundary.
 - Tauri argument naming uses both snake_case and camelCase in selected wrappers for compatibility with Tauri serialization.
 - User-visible error messages are Chinese strings.
+- `delete_account_catalog_entry` accepts `account_id` and optional `delete_related_records` (defaults to `false`). An account with references returns `deleted: false`, `requires_confirmation: true`, and `related_records` counts without modifying data. After a second confirmation, the frontend sends `delete_related_records: true` to delete the account, transactions, investment records, asset valuations, legacy asset snapshots, notes, and reconciliations in one transaction. Success returns `deleted: true` with the deleted reference counts.
 
 ## Database Lifecycle
 
