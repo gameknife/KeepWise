@@ -9,6 +9,7 @@ import { useManualEntryController } from "../features/accounts/useManualEntryCon
 import { useBudgetController } from "../features/budget/useBudgetController";
 import { useConsumptionController } from "../features/consumption/useConsumptionController";
 import { useInvestmentController } from "../features/investment/useInvestmentController";
+import { DesktopTitlebar } from "../features/layout/DesktopTitlebar";
 import { MobileHomeGrid, MobileWorkspaceHeader } from "../features/layout/MobileWorkspace";
 import { WorkspaceSidebar } from "../features/layout/WorkspaceSidebar";
 import { WorkspaceContentPanels } from "../features/layout/WorkspaceContentPanels";
@@ -191,6 +192,7 @@ function App() {
 
   return (
     <main className={`app-shell ${isMobileMode ? "mobile-shell" : ""}`}>
+      <DesktopTitlebar isMobileMode={isMobileMode} />
       <div className={`workspace-layout ${!isMobileMode && sidebarCollapsed ? "sidebar-collapsed" : ""} ${appSettings.uiMotionEnabled ? "" : "motion-disabled"}`}>
         {isMobileMode ? (
           <MobileWorkspaceHeader tab={mobileTabMeta} onBack={goMobileHome} tools={workspaceTools} />

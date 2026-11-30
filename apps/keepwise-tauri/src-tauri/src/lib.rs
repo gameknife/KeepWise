@@ -30,6 +30,15 @@ pub use wealth::{
 
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            use tauri::Manager;
+            if let Some(window) = app.get_webview_window("main") {
+                #[cfg(target_os = "windows")]
+                let _ = window.set_decorations(false);
+                let _ = window.show();
+            }
+            Ok(())
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())

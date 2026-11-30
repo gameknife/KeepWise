@@ -60,6 +60,9 @@ class RootErrorBoundary extends React.Component<React.PropsWithChildren, RootErr
 
 // Tag <html> with platform class for platform-specific CSS adjustments.
 const userAgent = navigator.userAgent;
+if ("__TAURI_INTERNALS__" in window) {
+  document.documentElement.classList.add("runtime-tauri");
+}
 if (/Android/i.test(userAgent)) {
   document.documentElement.classList.add("platform-android");
   if ("__TAURI_INTERNALS__" in window) {
@@ -68,6 +71,11 @@ if (/Android/i.test(userAgent)) {
 }
 if (/iPhone|iPad|iPod/i.test(userAgent)) {
   document.documentElement.classList.add("platform-ios");
+} else if (/Macintosh|Mac OS X/i.test(userAgent)) {
+  document.documentElement.classList.add("platform-macos");
+}
+if (/Windows/i.test(userAgent)) {
+  document.documentElement.classList.add("platform-windows");
 }
 if (userAgent.includes("Linux")) {
   document.documentElement.classList.add("platform-linux");

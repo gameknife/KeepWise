@@ -80,8 +80,8 @@
 }
 
 .sidebar-toggle-btn {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 30px;
   border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
@@ -138,7 +138,7 @@
 .tab-nav {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: 0.2rem 0.78rem 0.8rem;
+  padding: 0.2rem 12px 0.8rem;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -159,7 +159,7 @@
 .tab-nav-btn {
   width: 100%;
   height: 39px;
-  padding: 0 0.75rem;
+  padding: 0 11.5px;
   border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
@@ -219,7 +219,7 @@
 
 .workspace-sidebar.collapsed .workspace-sidebar-head {
   justify-content: center;
-  padding: 1rem 0.5rem 0.8rem;
+  padding: 1.2rem 0.5rem 0.95rem;
 }
 
 .workspace-sidebar.collapsed .workspace-brand {
@@ -227,12 +227,17 @@
 }
 
 .workspace-sidebar.collapsed .sidebar-quick-action-wrap {
-  padding: 0 0.65rem 0.8rem;
+  padding: 0 0.65rem 0.95rem;
+}
+
+.workspace-sidebar.collapsed .tab-nav {
+  padding: 0.2rem 0.65rem 0.8rem;
 }
 
 .workspace-sidebar.collapsed .tab-nav-btn {
   justify-content: center;
   padding: 0;
+  gap: 0;
 }
 
 .workspace-sidebar-footer {
@@ -285,10 +290,6 @@
   height: 18px;
 }
 
-.sidebar-sync-btn.state-synced .sidebar-tool-icon {
-  color: var(--tone-good-text);
-}
-
 .sidebar-sync-btn.state-pending .sidebar-tool-icon {
   color: var(--tone-amber-text);
 }
@@ -302,16 +303,8 @@
   border-radius: 999px;
 }
 
-.sync-status-dot.dot-synced {
-  background: #10b981;
-}
-
 .sync-status-dot.dot-pending {
   background: #f59e0b;
-}
-
-.sync-status-dot.dot-syncing {
-  background: var(--kw-accent);
 }
 
 .sync-icon-spin {
@@ -708,9 +701,9 @@
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface-subtle);
   color: var(--text-primary);
-  font-family: "SF Mono", "Menlo", "Consolas", monospace;
-  font-size: 0.8rem;
-  line-height: 1.55;
+  font-family: inherit;
+  font-size: 0.84rem;
+  line-height: 1.6;
   resize: vertical;
 }
 

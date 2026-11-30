@@ -15,3 +15,84 @@
   background-position: right 0.6rem center;
   background-size: 12px 8px;
 }
+
+/* ── Desktop Transparent Titlebar (Windows & macOS) ── */
+.desktop-titlebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 34px;
+  display: flex;
+  align-items: stretch;
+  background: transparent;
+  pointer-events: none;
+  z-index: 120;
+  user-select: none;
+}
+
+.desktop-titlebar-drag {
+  flex: 1 1 auto;
+  height: 100%;
+  pointer-events: auto;
+  -webkit-app-region: drag;
+}
+
+.desktop-window-controls {
+  display: flex;
+  align-items: stretch;
+  height: 32px;
+  pointer-events: auto;
+  position: relative;
+  z-index: 220;
+  -webkit-app-region: no-drag;
+}
+
+.window-control-btn {
+  width: 44px;
+  height: 32px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.window-control-btn svg {
+  width: 11px;
+  height: 11px;
+}
+
+.window-control-btn:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.window-control-btn.window-control-close:hover {
+  background: #e81123;
+  color: #ffffff;
+}
+
+/* macOS: leave room below native traffic lights in sidebar & top drag strip */
+.runtime-tauri.platform-macos .app-shell:not(.mobile-shell) .workspace-sidebar-head,
+.runtime-tauri.platform-macos .app-shell:not(.mobile-shell) .workspace-sidebar.collapsed .workspace-sidebar-head {
+  padding-top: 2.55rem;
+}
+
+.runtime-tauri.platform-macos .app-shell:not(.mobile-shell) .workspace-content {
+  padding-top: 2.35rem;
+}
+
+/* Windows: leave room below transparent titlebar & top-right window controls */
+.runtime-tauri.platform-windows .app-shell:not(.mobile-shell) .workspace-sidebar-head,
+.runtime-tauri.platform-windows .app-shell:not(.mobile-shell) .workspace-sidebar.collapsed .workspace-sidebar-head {
+  padding-top: 2.35rem;
+}
+
+.runtime-tauri.platform-windows .app-shell:not(.mobile-shell) .workspace-content {
+  padding-top: 2.5rem;
+}

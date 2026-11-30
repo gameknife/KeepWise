@@ -38,7 +38,9 @@ export function WorkspaceTools({
             <path d="M18.5 20.5V17H15" />
           </svg>
         </span>
-        <span className={`sync-status-dot dot-${syncQuickState}`} aria-hidden="true" />
+        {syncQuickState === "pending" ? (
+          <span className="sync-status-dot dot-pending" aria-hidden="true" />
+        ) : null}
       </button>
 
       {theme ? (
