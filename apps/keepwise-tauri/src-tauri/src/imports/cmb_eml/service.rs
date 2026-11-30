@@ -9,13 +9,45 @@ pub(super) fn parse_and_classify_emls(
     parse_and_classify_emls_with_rules_dir(source_path, review_threshold, &rules_dir)
 }
 
+#[cfg(test)]
 pub(super) fn parse_and_classify_emls_with_rules_dir(
     source_path: &Path,
     review_threshold: f64,
     rules_dir: &Path,
 ) -> Result<(Vec<ClassifiedTransaction>, PreviewSummary), String> {
-    let (files, root_for_rel) = collect_eml_files(source_path)?;
     let (merchant_map, category_rules, exclusion_rules) = load_rules_bundle(rules_dir);
+    parse_and_classify_emls_with_rules(
+        source_path,
+        review_threshold,
+        &merchant_map,
+        &category_rules,
+        &exclusion_rules,
+    )
+}
+
+pub(super) fn parse_and_classify_emls_from_db(
+    source_path: &Path,
+    review_threshold: f64,
+    db_path: &Path,
+) -> Result<(Vec<ClassifiedTransaction>, PreviewSummary), String> {
+    let (merchant_map, category_rules, exclusion_rules) = load_rules_bundle_from_db(db_path)?;
+    parse_and_classify_emls_with_rules(
+        source_path,
+        review_threshold,
+        &merchant_map,
+        &category_rules,
+        &exclusion_rules,
+    )
+}
+
+fn parse_and_classify_emls_with_rules(
+    source_path: &Path,
+    review_threshold: f64,
+    merchant_map: &HashMap<String, (String, f64)>,
+    category_rules: &[CategoryRule],
+    exclusion_rules: &[AnalysisExclusionRule],
+) -> Result<(Vec<ClassifiedTransaction>, PreviewSummary), String> {
+    let (files, root_for_rel) = collect_eml_files(source_path)?;
 
     let mut parsed_records = Vec::<ParsedEmlTransaction>::new();
     let mut failed_files = Vec::<Value>::new();
@@ -55,11 +87,11 @@ pub(super) fn parse_and_classify_emls_with_rules_dir(
 
     let mut classified = classify_transactions(
         parsed_records,
-        &merchant_map,
-        &category_rules,
+        merchant_map,
+        category_rules,
         review_threshold,
     );
-    apply_analysis_exclusions(&mut classified, &exclusion_rules);
+    apply_analysis_exclusions(&mut classified, exclusion_rules);
 
     let consume_rows = classified
         .iter()

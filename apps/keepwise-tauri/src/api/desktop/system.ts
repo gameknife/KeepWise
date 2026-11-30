@@ -1,48 +1,20 @@
 import { invoke } from "./invoke";
 
-export type HealthPing = {
-  status: "ok";
-  unix_ts: number;
-  mode: "desktop";
-};
-
-export type AppMetadata = {
-  app_name: string;
-  app_version: string;
-  app_identifier: string | null;
-  target_os: string;
-  target_arch: string;
-  debug: boolean;
-  tauri_major: number;
-};
-
-export type PathProbe = {
-  path: string | null;
-  error: string | null;
-};
-
-export type AppPaths = {
-  app_data_dir: PathProbe;
-  app_config_dir: PathProbe;
-  app_cache_dir: PathProbe;
-  app_log_dir: PathProbe;
-  app_local_data_dir: PathProbe;
-};
-
-export type BootstrapProbe = {
-  health: HealthPing;
-  metadata: AppMetadata;
-  paths: AppPaths;
-};
-
 export type LedgerDbStatus = {
   db_path: string;
+  portable_mode: boolean;
   exists: boolean;
   migration_files: string[];
   applied_versions: string[];
   pending_versions: string[];
   schema_migrations_table_exists: boolean;
   ready: boolean;
+};
+
+export type LedgerDbExportResult = {
+  source_db_path: string;
+  target_db_path: string;
+  copied_bytes: number;
 };
 
 export type LedgerDbMigrateResult = {
@@ -65,16 +37,6 @@ export type LedgerDbImportRepoRuntimeResult = {
 export type LedgerAdminDbTableCountRow = {
   table: string;
   row_count: number;
-};
-
-export type LedgerAdminDbStats = {
-  db_path: string;
-  confirm_phrase: string;
-  summary: {
-    table_count: number;
-    total_rows: number;
-  };
-  rows: LedgerAdminDbTableCountRow[];
 };
 
 export type LedgerAdminResetRequest = {
@@ -110,29 +72,8 @@ export type LedgerAdminResetTransactionsResult = {
   after_rows: LedgerAdminDbTableCountRow[];
 };
 
-export type RuntimeDbHealthCheckPayload = {
-  ok: boolean;
-  checked_at: string;
-  failures: string[];
-  warnings: string[];
-  checks: Record<string, unknown>;
-};
-
-export async function loadBootstrapProbe(): Promise<BootstrapProbe> {
-  const [health, metadata, paths] = await Promise.all([
-    invoke<HealthPing>("health_ping"),
-    invoke<AppMetadata>("app_metadata"),
-    invoke<AppPaths>("app_paths"),
-  ]);
-  return { health, metadata, paths };
-}
-
 export async function loadLedgerDbStatus(): Promise<LedgerDbStatus> {
   return invoke<LedgerDbStatus>("ledger_db_status");
-}
-
-export async function runLedgerDbMigrate(): Promise<LedgerDbMigrateResult> {
-  return invoke<LedgerDbMigrateResult>("ledger_db_migrate");
 }
 
 export async function importLedgerDbFromPath(source_path: string): Promise<LedgerDbImportRepoRuntimeResult> {
@@ -142,8 +83,11 @@ export async function importLedgerDbFromPath(source_path: string): Promise<Ledge
   });
 }
 
-export async function loadLedgerDbAdminStats(): Promise<LedgerAdminDbStats> {
-  return invoke<LedgerAdminDbStats>("ledger_db_admin_stats");
+export async function exportLedgerDbToPath(target_path: string): Promise<LedgerDbExportResult> {
+  return invoke<LedgerDbExportResult>("ledger_db_export_to_path", {
+    targetPath: target_path,
+    target_path,
+  });
 }
 
 export async function runLedgerDbAdminResetAll(
@@ -156,8 +100,4 @@ export async function runLedgerDbAdminResetTransactions(
   req: LedgerAdminResetRequest,
 ): Promise<LedgerAdminResetTransactionsResult> {
   return invoke<LedgerAdminResetTransactionsResult>("ledger_db_admin_reset_transactions", { req });
-}
-
-export async function runRuntimeDbHealthCheck(): Promise<RuntimeDbHealthCheckPayload> {
-  return invoke<RuntimeDbHealthCheckPayload>("runtime_db_health_check");
 }

@@ -1,319 +1,173 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import "react-datepicker/dist/react-datepicker.css";
 import "../styles/index.css";
-import { AdminDbPanel } from "../features/admin/AdminDbPanel";
-import { AdminProbePanels } from "../features/admin/AdminProbePanels";
 import { useDatabaseRuntimeController } from "../features/admin/useDatabaseRuntimeController";
-import { useValidationController } from "../features/admin/useValidationController";
-import { AccountCatalogAdminPanel } from "../features/admin/AccountCatalogAdminPanel";
 import { ReturnAnalysisSection } from "../features/analytics/ReturnAnalysisSection";
 import { WealthOverviewSection } from "../features/analytics/WealthOverviewSection";
 import { useAccountCatalogController } from "../features/accounts/useAccountCatalogController";
 import { useManualEntryController } from "../features/accounts/useManualEntryController";
 import { useBudgetController } from "../features/budget/useBudgetController";
 import { useConsumptionController } from "../features/consumption/useConsumptionController";
-import { type ImportSource } from "../features/import/useImportCenterController";
 import { useInvestmentController } from "../features/investment/useInvestmentController";
-import { MobileHomeGrid } from "../features/layout/MobileHomeGrid";
-import { MobileWorkspaceHeader } from "../features/layout/MobileWorkspaceHeader";
+import { MobileHomeGrid, MobileWorkspaceHeader } from "../features/layout/MobileWorkspace";
 import { WorkspaceSidebar } from "../features/layout/WorkspaceSidebar";
 import { WorkspaceContentPanels } from "../features/layout/WorkspaceContentPanels";
-import { useSidebarMetrics } from "../features/layout/useSidebarMetrics";
 import { AppGlobalModals } from "../features/modals/AppGlobalModals";
 import { useRecordsController } from "../features/records/useRecordsController";
 import { useSyncRuntimeController } from "../features/sync/useSyncRuntimeController";
 import { useWealthController } from "../features/wealth/useWealthController";
+import { configureAmountFormatting, formatCentsShort, formatRatePct, signedMetricTone } from "./amountFormatting";
 import { useAppAutoRefresh } from "./useAppAutoRefresh";
 import { useAppShellController } from "./useAppShellController";
+import { type ProductTabDef, type ProductTabKey } from "../types/app";
+import { readNumber, readString } from "../utils/value";
 
-const AdminSections = lazy(() => import("../features/admin/AdminSections").then((module) => ({ default: module.AdminSections })));
-const AnalysisExportSection = lazy(() => import("../features/export/AnalysisExportSection").then((module) => ({ default: module.AnalysisExportSection })));
-const ImportCenterSections = lazy(() => import("../features/import/ImportCenterSections").then((module) => ({ default: module.ImportCenterSections })));
-import { configureAmountFormatting } from "./amountFormatting";
-import {
-  type ProductTabDef,
-  type ProductTabKey,
-} from "../types/app";
+const DataManagementSection = lazy(() =>
+  import("../features/admin/DataManagementSection").then((module) => ({ default: module.DataManagementSection })),
+);
+const AnalysisExportSection = lazy(() =>
+  import("../features/export/AnalysisExportSection").then((module) => ({ default: module.AnalysisExportSection })),
+);
 
 const PRODUCT_TABS: ProductTabDef[] = [
-  { key: "manual-entry", icon: "✎", label: "更新收益", subtitle: "快捷录入投资快照", status: "partial" },
-  { key: "manual-asset-entry", icon: "▣", label: "更新资产", subtitle: "快捷录入现金/房产快照", status: "partial" },
-  { key: "wealth-overview", icon: "◔", label: "财富总览", subtitle: "总览与财富曲线", status: "ready" },
-  { key: "return-analysis", icon: "↗", label: "投资收益", subtitle: "投资收益率与收益曲线", status: "ready" },
-  { key: "budget-fire", icon: "◎", label: "FIRE进度", subtitle: "自由度、预算与复盘", status: "partial" },
-  { key: "income-analysis", icon: "¥", label: "收入分析", subtitle: "收入结构与趋势", status: "partial" },
-  { key: "consumption-analysis", icon: "¤", label: "消费分析", subtitle: "筛选、趋势与交易明细", status: "partial" },
-  { key: "import-center", icon: "⇩", label: "数据导入", subtitle: "YZXY / EML / CMB PDF", status: "ready" },
-  { key: "export-analysis", icon: "↑", label: "智能分析", subtitle: "生成 AI 分析所需的 Markdown 资产快照", status: "ready" },
-  { key: "admin", icon: "⚙", label: "高级管理", subtitle: "调试、健康检查、管理操作", status: "ready" },
+  { key: "wealth-overview", label: "财富总览", subtitle: "净资产、结构与财富曲线", section: "analytics" },
+  { key: "return-analysis", label: "投资收益", subtitle: "收益率、净值曲线与指数对比", section: "analytics" },
+  { key: "consumption-analysis", label: "消费分析", subtitle: "分类结构、趋势与交易明细", section: "analytics" },
+  { key: "income-analysis", label: "收入分析", subtitle: "工资与公积金趋势", section: "analytics" },
+  { key: "budget-fire", label: "FIRE进度", subtitle: "财务自由度与年度预算复盘", section: "analytics" },
+  { key: "data-management", label: "数据与规则", subtitle: "账单导入、账户、规则与账本", section: "tools" },
+  { key: "export-analysis", label: "导出快照", subtitle: "生成并导出 Markdown 资产快照", section: "tools" },
 ];
 
+const MOBILE_TAB_ORDER: ProductTabKey[] = [
+  "wealth-overview", "return-analysis", "budget-fire", "income-analysis",
+  "consumption-analysis", "data-management", "export-analysis",
+];
+const MOBILE_TABS = MOBILE_TAB_ORDER.flatMap((key) => PRODUCT_TABS.filter((tab) => tab.key === key));
+
 function App() {
-  const [importInvalidationEpoch, setImportInvalidationEpoch] = useState(0);
-  const [showRawJson, setShowRawJson] = useState(false);
-  const databaseController = useDatabaseRuntimeController({
-    onTransactionsReset: refreshAfterTransactionsReset,
-    onAllReset: refreshAfterAllReset,
-  });
-  const {
-    status, probe, error, dbStatus, dbStatusError, dbBusy, dbImportPath, setDbImportPath,
-    dbLastResult, dbImportLastResult, refreshStatus: refreshDbStatus,
-    migrate: handleRunMigrations, importSequence: runDbImportSequence,
-    importFromPath: handleImportDbFromPath, pickImportPath: handlePickDbImportPath,
-    refreshAdminStats: handleRefreshAdminDbStats,
-    refreshHealth: handleRunRuntimeHealthCheck,
-  } = databaseController;
-  const wealthController = useWealthController();
-  const {
-    overviewResult: wealthOverviewResult,
-    curveResult: wealthCurveResult,
-    refreshOverview: handleWealthOverviewQuery, refreshCurve: handleWealthCurveQuery,
-  } = wealthController;
+  const [ledgerVersion, setLedgerVersion] = useState(0);
   const currentYearText = String(new Date().getFullYear());
-  const consumptionController = useConsumptionController();
+
+  const bumpLedger = () => setLedgerVersion((v) => v + 1);
+
+  const shellController = useAppShellController({ tabs: PRODUCT_TABS });
   const {
-    result: consumptionOverviewResult,
-    refresh: handleConsumptionOverviewQuery,
-  } = consumptionController;
-  const recordsController = useRecordsController();
-  const {
-    refreshMeta: handleMetaAccountsQuery,
-    refreshTransactions: handleTransactionsQuery,
-    refreshInvestments: handleInvestmentsListQuery,
-    refreshAssets: handleAssetValuationsQuery,
-  } = recordsController;
-  const accountCatalogController = useAccountCatalogController({
-    onMutation: markLocalMutationForSync,
-    onChanged: () => { void handleMetaAccountsQuery(); },
-    onDeleted: refreshAfterAccountDeletion,
-  });
-  const {
-    busy: acctCatalogBusy, error: acctCatalogError, result: acctCatalogResult,
-    query: acctCatalogQuery, setQuery: setAcctCatalogQuery, refresh: handleAccountCatalogQuery,
-    selectBusy: accountSelectCatalogBusy, selectOptions: accountSelectOptions,
-    refreshSelectOptions: handleRefreshAccountSelectCatalog,
-    upsertBusy: acctCatalogUpsertBusy, upsertError: acctCatalogUpsertError,
-    upsertResult: acctCatalogUpsertResult, upsert: handleAccountCatalogUpsert,
-    modalOpen: acctCatalogCreateOpen, modalMode: acctCatalogModalMode,
-    form: acctCatalogUpsertForm, setForm: setAcctCatalogUpsertForm,
-    openCreateModal: openAccountCatalogCreateModal, openRenameModal: openAccountCatalogRenameModal,
-    closeModal: closeAccountCatalogCreateModal,
-    deleteBusy: acctCatalogDeleteBusy, deleteError: acctCatalogDeleteError,
-    deleteResult: acctCatalogDeleteResult, deletingId: acctCatalogDeletingRowId,
-    remove: handleAccountCatalogDelete,
-  } = accountCatalogController;
-  function refreshAfterInvestmentMutation() {
-    void handleInvestmentReturnQuery(); void handleInvestmentCurveQuery(); void handleInvestmentReturnsQuery();
-    void handleWealthOverviewQuery(); void handleWealthCurveQuery(); void handleFireProgressQuery();
-  }
-  function refreshAfterAssetMutation() {
-    void handleWealthOverviewQuery(); void handleWealthCurveQuery(); void handleFireProgressQuery();
-  }
-  const manualEntryController = useManualEntryController({
-    accountOptions: accountSelectOptions,
-    refreshAccountOptions: handleRefreshAccountSelectCatalog,
-    refreshCatalog: handleAccountCatalogQuery,
-    refreshMeta: handleMetaAccountsQuery,
-    refreshInvestments: handleInvestmentsListQuery,
-    refreshAssets: handleAssetValuationsQuery,
-    onMutation: markLocalMutationForSync,
-    onInvestmentChanged: refreshAfterInvestmentMutation,
-    onAssetChanged: refreshAfterAssetMutation,
-  });
-  const {
-    openInvestment: openQuickManualInvestmentModal,
-    openAsset: openQuickManualAssetValuationModal,
-    monthCountBusy: manualEntryTabMonthCountBusy, monthCount: manualEntryTabMonthCount,
-    refreshMonthCount: handleRefreshManualEntryTabMonthCount,
-    assetLastDateBusy: manualAssetEntryLastDateBusy, assetLastDate: manualAssetEntryLastDate,
-    refreshAssetLastDate: handleRefreshManualAssetEntryLastDate,
-  } = manualEntryController;
+    activeTab,
+    setActiveTab,
+    isMobileMode,
+    mobileTabMeta,
+    openMobileTab,
+    goMobileHome,
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    appSettings,
+    setAppSettings,
+    resolvedTheme,
+    toggleThemeMode,
+    amountPrivacyMasked,
+    setAmountPrivacyMasked,
+    settingsOpen,
+    setSettingsOpen,
+  } = shellController;
+  const isMobileHome = isMobileMode && !mobileTabMeta;
+
   const syncController = useSyncRuntimeController({
-    onDataRefresh: refreshDataViewsAfterManualSync,
+    onDataRefresh: () => {
+      void databaseController.refreshStatus();
+      bumpLedger();
+    },
     onNeedsSettings: () => setSettingsOpen(true),
   });
-  const {
-    quickState: syncQuickState,
-    quickTitle: syncQuickTitle,
-    quickAriaLabel: syncQuickAriaLabel,
-    handleQuickIndicatorClick: handleQuickSyncIndicatorClick,
-  } = syncController;
 
-  function markLocalMutationForSync() {
+  function notifyLocalMutation() {
     syncController.markLocalMutation();
+    bumpLedger();
   }
 
-  function refreshAfterTransactionsReset() {
-    setImportInvalidationEpoch((epoch) => epoch + 1);
-    void handleTransactionsQuery();
-    void handleConsumptionOverviewQuery();
-  }
-
-  function refreshAfterAllReset() {
-    setImportInvalidationEpoch((epoch) => epoch + 1);
-    void handleTransactionsQuery(); void handleConsumptionOverviewQuery();
-    void handleInvestmentsListQuery(); void handleAssetValuationsQuery(); void handleMetaAccountsQuery();
-    void handleAccountCatalogQuery(); void handleRefreshAccountSelectCatalog();
-  }
-
-  function refreshAfterAccountDeletion() {
-    setImportInvalidationEpoch((epoch) => epoch + 1);
-    void refreshDbStatus(); void handleRefreshAdminDbStats();
-    void handleTransactionsQuery(); void handleInvestmentsListQuery(); void handleAssetValuationsQuery();
-    void handleBudgetOverviewQuery(); void handleBudgetMonthlyReviewQuery();
-    void handleSalaryIncomeOverviewQuery(); void handleConsumptionOverviewQuery();
-    refreshAfterInvestmentMutation();
-    void handleRefreshManualEntryTabMonthCount(); void handleRefreshManualAssetEntryLastDate();
-  }
-
-  function refreshDataViewsAfterManualSync() {
-    void refreshDbStatus(); void handleRefreshAdminDbStats();
-    setImportInvalidationEpoch((epoch) => epoch + 1); void handleRunRuntimeHealthCheck();
-    void handleMetaAccountsQuery(); void handleAccountCatalogQuery(); void handleRefreshAccountSelectCatalog();
-    void handleTransactionsQuery(); void handleInvestmentsListQuery(); void handleAssetValuationsQuery();
-    void handleMonthlyBudgetItemsQuery(); void handleBudgetOverviewQuery(); void handleBudgetMonthlyReviewQuery();
-    void handleSalaryIncomeOverviewQuery(); void handleConsumptionOverviewQuery();
-    void handleInvestmentReturnQuery(); void handleInvestmentReturnsQuery(); void handleInvestmentCurveQuery();
-    void handleWealthOverviewQuery(); void handleWealthCurveQuery(); void handleFireProgressQuery();
-    void handleRefreshManualEntryTabMonthCount(); void handleRefreshManualAssetEntryLastDate();
-  }
-
-  function handleImportCompleted(source: ImportSource) {
-    markLocalMutationForSync();
-    void refreshDbStatus();
-    void handleRefreshAdminDbStats();
-    void handleRunRuntimeHealthCheck();
-    void handleMetaAccountsQuery();
-    void handleAccountCatalogQuery();
-    void handleRefreshAccountSelectCatalog();
-    if (source === "yzxy") {
-      void handleInvestmentsListQuery();
-      void handleInvestmentReturnsQuery();
-      void handleInvestmentReturnQuery();
-      void handleInvestmentCurveQuery();
-      void handleWealthOverviewQuery();
-      void handleWealthCurveQuery();
-      return;
-    }
-    void handleConsumptionOverviewQuery();
-    void handleTransactionsQuery();
-    void handleBudgetOverviewQuery();
-    void handleBudgetMonthlyReviewQuery();
-    if (source === "cmb-pdf") void handleSalaryIncomeOverviewQuery();
-  }
-
-  const shellController = useAppShellController({
-    tabs: PRODUCT_TABS,
-    targetOs: probe?.metadata.target_os,
-    manualEntry: manualEntryController,
+  const databaseController = useDatabaseRuntimeController({
+    onTransactionsReset: notifyLocalMutation,
+    onAllReset: notifyLocalMutation,
+    onImportedDb: notifyLocalMutation,
   });
-  const {
-    activeTab, setActiveTab, activeTabMeta, visibleTabs,
-    mobileView, setMobileView, mobileSceneSeq, mobileSceneAnimClass,
-    sidebarCollapsed, setSidebarCollapsed,
-    appSettings, setAppSettings,
-    amountPrivacyMasked, setAmountPrivacyMasked,
-    settingsOpen, setSettingsOpen,
-    developerMode, setDeveloperMode,
-    isMobileMode, forceDesktopLayout, isDesktopApp,
-  } = shellController;
+
+  const wealthController = useWealthController();
+  const consumptionController = useConsumptionController();
+  const recordsController = useRecordsController();
+  const accountCatalogController = useAccountCatalogController({
+    onMutation: notifyLocalMutation,
+    onChanged: bumpLedger,
+    onDeleted: () => {
+      void databaseController.refreshStatus();
+      notifyLocalMutation();
+    },
+  });
+  const manualEntryController = useManualEntryController({
+    accountOptions: accountCatalogController.selectOptions,
+    refreshAccountOptions: accountCatalogController.refreshSelectOptions,
+    onMutation: notifyLocalMutation,
+  });
   const investmentController = useInvestmentController({
     benchmarkSource: appSettings.benchmarkMarketDataSource,
   });
-  const {
-    curveBusy: invCurveBusy,
-    curveResult: invCurveResult,
-    curveBenchmarksBusy: invCurveBenchmarksBusy,
-    ytdAnnualizedRate: returnTabYtdAnnualizedRate,
-    ytdNetGrowthCents: returnTabYtdNetGrowthCents,
-    refreshReturn: handleInvestmentReturnQuery,
-    refreshReturns: handleInvestmentReturnsQuery,
-    refreshCurve: handleInvestmentCurveQuery,
-    retryBenchmarks: handleRetryInvestmentCurveBenchmarks,
-  } = investmentController;
   const budgetController = useBudgetController({
     fireWithdrawalRate: appSettings.fireWithdrawalRate,
-    onMutation: markLocalMutationForSync,
+    onMutation: notifyLocalMutation,
   });
-  const {
-    refreshItems: handleMonthlyBudgetItemsQuery,
-    refreshOverview: handleBudgetOverviewQuery,
-    refreshReview: handleBudgetMonthlyReviewQuery,
-    fireResult: fireProgressResult,
-    refreshFire: handleFireProgressQuery,
-    incomeResult: salaryIncomeResult,
-    refreshIncome: handleSalaryIncomeOverviewQuery,
-  } = budgetController;
-  const validationController = useValidationController({
-    investment: investmentController,
-    wealth: wealthController,
-    dbImportPath,
-    importDatabase: runDbImportSequence,
-    refreshHealth: handleRunRuntimeHealthCheck,
-  });
-  const benchmarkMarketDataSourceRef = useRef(appSettings.benchmarkMarketDataSource);
+
+  const benchmarkSourceRef = useRef(appSettings.benchmarkMarketDataSource);
   configureAmountFormatting({
     amountPrivacyMasked,
     gainLossColorScheme: appSettings.gainLossColorScheme,
   });
-  // 视图模型：将原始查询结果规整为侧边栏指标、提示文案和面板开关。
-  const isReady = status === "ready";
-  const isTab = (...keys: ProductTabKey[]) => keys.includes(activeTab);
-  const isAdminTab = isTab("admin");
-  const isAdminDeveloperMode = isAdminTab && developerMode;
-  const isAdminVisibleWorkbench = isAdminTab;
-  const isManualEntryTab = isTab("manual-entry");
-  const isReturnAnalysisTab = isTab("return-analysis");
-  const isWealthOverviewTab = isTab("wealth-overview");
-  const isBudgetFireTab = isTab("budget-fire");
-  const isIncomeAnalysisTab = isTab("income-analysis");
-  const isConsumptionAnalysisTab = isTab("consumption-analysis");
-  const shouldAutoLoadAccountSelectCatalog =
-    isAdminTab || isManualEntryTab || isReturnAnalysisTab || isConsumptionAnalysisTab;
+
+  const investmentMetrics = investmentController.result?.metrics;
+  const consumptionTotal = readNumber(consumptionController.result, "consumption_total_value");
+  const mobileHomeMetrics = isMobileHome ? {
+    "wealth-overview": [
+      { label: "净资产", value: formatCentsShort(wealthController.overviewResult?.summary?.net_asset_total_cents) },
+    ],
+    "return-analysis": [
+      {
+        label: "年化收益率",
+        value: formatRatePct(investmentMetrics?.annualized_rate ?? undefined),
+        tone: signedMetricTone(investmentMetrics?.annualized_rate ?? undefined),
+      },
+      { label: "区间净增长", value: formatCentsShort(investmentMetrics?.net_growth_cents) },
+    ],
+    "budget-fire": [
+      { label: "自由度", value: readString(budgetController.fireResult, "metrics.freedom_ratio_pct_text") ?? "-" },
+      { label: "可投金额", value: formatCentsShort(readNumber(budgetController.fireResult, "investable_assets.total_cents")) },
+    ],
+    "income-analysis": [
+      { label: "年度收入", value: formatCentsShort(readNumber(budgetController.incomeResult, "summary.total_income_cents")) },
+    ],
+    "consumption-analysis": [
+      { label: "年度消费", value: formatCentsShort(consumptionTotal === undefined ? undefined : Math.round(consumptionTotal * 100)) },
+    ],
+  } : {};
+
   useEffect(() => {
-    const prevSource = benchmarkMarketDataSourceRef.current;
-    benchmarkMarketDataSourceRef.current = appSettings.benchmarkMarketDataSource;
-    if (prevSource === appSettings.benchmarkMarketDataSource) return;
-    if (!isReturnAnalysisTab || !invCurveResult || invCurveBusy || invCurveBenchmarksBusy) return;
-    void handleRetryInvestmentCurveBenchmarks();
-  }, [appSettings.benchmarkMarketDataSource, isReturnAnalysisTab, invCurveResult, invCurveBusy, invCurveBenchmarksBusy]);
-  const accountSelectOptionsLoading = accountSelectCatalogBusy && accountSelectOptions.length === 0;
-  const { sidebar: sidebarQuickMetricsByTab, mobile: mobileQuickMetricsByTab } = useSidebarMetrics({
-    wealthCurveResult,
-    wealthOverviewResult,
-    fireProgressResult,
-    salaryIncomeResult,
-    consumptionOverviewResult,
-    returnYtdAnnualizedRate: returnTabYtdAnnualizedRate,
-    returnYtdNetGrowthCents: returnTabYtdNetGrowthCents,
-    manualEntryMonthCountBusy: manualEntryTabMonthCountBusy,
-    manualEntryMonthCount: manualEntryTabMonthCount,
-    manualAssetLastDateBusy: manualAssetEntryLastDateBusy,
-    manualAssetLastDate: manualAssetEntryLastDate,
-  });
-  const showQueryWorkbench = isAdminVisibleWorkbench;
-  const showDebugJson = showRawJson && isAdminDeveloperMode;
-  const queryWorkbenchHeader = isManualEntryTab
-    ? { title: "手动录入", description: "集中处理投资记录与资产估值的手工录入/修改/删除，形成桌面端数据修正闭环。" }
-    : { title: "数据查询与维护", description: "高级管理中的底层数据核查入口：账户元数据、投资记录与资产估值查询。" };
-  const queryWorkbenchModules = isManualEntryTab
-    ? ["投资记录维护", "资产估值维护"]
-    : ["账户元数据查询", "投资记录查询", "资产估值查询"];
-  const queryWorkbenchFlow = isManualEntryTab
-    ? ["如需新增/维护账户目录，请切换到高级管理（开发者模式）", "执行写入/修改/删除", "回到收益分析或财富总览验证结果"]
-    : ["先刷新管理员数据库健康", "执行基础查询定位数据问题", "在查询表格内进行修正或删除后回到业务 TAB 复查结果"];
-  const queryWorkbenchGridModeClass = isManualEntryTab ? "mode-manual" : "mode-base";
-  useAppAutoRefresh({
+    const prev = benchmarkSourceRef.current;
+    benchmarkSourceRef.current = appSettings.benchmarkMarketDataSource;
+    if (prev === appSettings.benchmarkMarketDataSource) return;
+    if (isMobileHome || activeTab !== "return-analysis" || !investmentController.curveResult) return;
+    if (investmentController.curveBusy || investmentController.curveBenchmarksBusy) return;
+    void investmentController.retryBenchmarks();
+  }, [
+    appSettings.benchmarkMarketDataSource,
     activeTab,
-    dbReady: Boolean(dbStatus?.ready),
+    isMobileHome,
+    investmentController.curveResult,
+    investmentController.curveBusy,
+    investmentController.curveBenchmarksBusy,
+  ]);
+
+  useAppAutoRefresh({
+    activeTab: isMobileHome ? null : activeTab,
+    loadHomeMetrics: isMobileHome && databaseController.dbStatus?.ready === true,
+    ledgerVersion,
     fireWithdrawalRate: appSettings.fireWithdrawalRate,
-    isAdminTab,
-    isBudgetFireTab,
-    isConsumptionAnalysisTab,
-    isIncomeAnalysisTab,
-    isReturnAnalysisTab,
-    isWealthOverviewTab,
-    shouldAutoLoadAccountSelectCatalog,
     accountCatalog: accountCatalogController,
     manualEntry: manualEntryController,
     budget: budgetController,
@@ -323,31 +177,34 @@ function App() {
     wealth: wealthController,
   });
 
-  // 页面装配：左侧导航 + 全局弹窗 + 主内容区各业务面板。
+  const accountSelectOptionsLoading =
+    accountCatalogController.selectBusy && accountCatalogController.selectOptions.length === 0;
+  const workspaceTools = {
+    openSettings: () => setSettingsOpen(true),
+    amountPrivacyMasked,
+    togglePrivacy: () => setAmountPrivacyMasked((value) => !value),
+    syncQuickState: syncController.quickState,
+    syncQuickTitle: syncController.quickTitle,
+    syncQuickAriaLabel: syncController.quickAriaLabel,
+    handleQuickSyncIndicatorClick: syncController.handleQuickIndicatorClick,
+  };
+
   return (
-    <main className={`app-shell ${isMobileMode ? "mobile-shell" : ""} ${forceDesktopLayout ? "force-desktop-layout" : ""}`}>
-      <div
-        className={`workspace-layout ${!isMobileMode && sidebarCollapsed ? "sidebar-collapsed" : ""} ${appSettings.uiMotionEnabled ? "" : "motion-disabled"} ${isMobileMode ? "mobile-layout" : ""} ${forceDesktopLayout ? "force-desktop-layout" : ""}`}
-      >
-        {!isMobileMode ? (
+    <main className={`app-shell ${isMobileMode ? "mobile-shell" : ""}`}>
+      <div className={`workspace-layout ${!isMobileMode && sidebarCollapsed ? "sidebar-collapsed" : ""} ${appSettings.uiMotionEnabled ? "" : "motion-disabled"}`}>
+        {isMobileMode ? (
+          <MobileWorkspaceHeader tab={mobileTabMeta} onBack={goMobileHome} tools={workspaceTools} />
+        ) : (
           <WorkspaceSidebar
             sidebarCollapsed={sidebarCollapsed}
             setSidebarCollapsed={setSidebarCollapsed}
             tabs={PRODUCT_TABS}
             activeTab={activeTab}
-            quickMetricsByTab={sidebarQuickMetricsByTab}
-            openQuickManualInvestmentModal={openQuickManualInvestmentModal}
-            openQuickManualAssetValuationModal={openQuickManualAssetValuationModal}
+            onOpenQuickEntry={manualEntryController.openInvestment}
             setActiveTab={setActiveTab}
-            setSettingsOpen={setSettingsOpen}
-            amountPrivacyMasked={amountPrivacyMasked}
-            setAmountPrivacyMasked={setAmountPrivacyMasked}
-            syncQuickState={syncQuickState}
-            syncQuickTitle={syncQuickTitle}
-            syncQuickAriaLabel={syncQuickAriaLabel}
-            handleQuickSyncIndicatorClick={handleQuickSyncIndicatorClick}
+            tools={{ ...workspaceTools, theme: { resolved: resolvedTheme, toggle: toggleThemeMode } }}
           />
-        ) : null}
+        )}
 
         <AppGlobalModals
           manualEntry={manualEntryController}
@@ -357,168 +214,71 @@ function App() {
           setSettingsOpen={setSettingsOpen}
           appSettings={appSettings}
           setAppSettings={setAppSettings}
-          isDesktopApp={isDesktopApp}
         />
 
-        <MobileWorkspaceHeader shell={shellController} sync={syncController} />
-
-        {isMobileMode && mobileView === "home" ? (
-          <div key={`mobile-home-scene-${mobileSceneSeq}`} className={`mobile-scene ${mobileSceneAnimClass}`}>
-            <MobileHomeGrid
-              tabs={visibleTabs}
-              activeTab={activeTab}
-              onOpenManualEntry={openQuickManualInvestmentModal}
-              onOpenManualAssetEntry={openQuickManualAssetValuationModal}
-              onSelectTab={(tabKey: ProductTabKey) => {
-                setActiveTab(tabKey);
-                setMobileView(tabKey);
-              }}
-              quickMetricsByTab={mobileQuickMetricsByTab}
-            />
-          </div>
-        ) : null}
-
-        {!isMobileMode || mobileView !== "home" ? <div
-          key={isMobileMode ? `mobile-page-scene-${mobileSceneSeq}` : "desktop-page-scene"}
-          className={`workspace-content ${isMobileMode ? `mobile-page-body mobile-scene ${mobileSceneAnimClass}` : ""}`}
-        >
-          <WorkspaceContentPanels
-            activeTabMeta={activeTabMeta}
-            isAdminTab={isAdminTab}
-            developerMode={developerMode}
-            setShowRawJson={setShowRawJson}
-            setDeveloperMode={setDeveloperMode}
-            showRawJson={showRawJson}
-            isTab={isTab}
-            consumptionController={consumptionController}
-            budgetController={budgetController}
-            appSettings={appSettings}
-            isMobileMode={isMobileMode}
-            showDebugJson={showDebugJson}
-            showQueryWorkbench={showQueryWorkbench}
-            queryWorkbenchHeader={queryWorkbenchHeader}
-            queryWorkbenchModules={queryWorkbenchModules}
-            queryWorkbenchFlow={queryWorkbenchFlow}
+        {isMobileHome ? (
+          <MobileHomeGrid
+            tabs={MOBILE_TABS}
+            metrics={mobileHomeMetrics}
+            onSelectTab={openMobileTab}
+            onOpenInvestment={manualEntryController.openInvestment}
+            onOpenAsset={manualEntryController.openAsset}
           />
+        ) : (
+          <div className="workspace-content" key={isMobileMode ? activeTab : "desktop"}>
+            <WealthOverviewSection
+              isActive={activeTab === "wealth-overview"}
+              controller={wealthController}
+              recordsController={recordsController}
+              manualEntryController={manualEntryController}
+              accountSelectOptions={accountCatalogController.selectOptions}
+            />
 
-      <AdminProbePanels
-        isAdminDeveloperMode={isAdminDeveloperMode}
-        status={status}
-        error={error}
-        isReady={isReady}
-        probe={probe}
-      />
+            <ReturnAnalysisSection
+              isActive={activeTab === "return-analysis"}
+              controller={investmentController}
+              recordsController={recordsController}
+              manualEntryController={manualEntryController}
+              accountSelectOptions={accountCatalogController.selectOptions}
+              accountSelectOptionsLoading={accountSelectOptionsLoading}
+            />
 
-      <AccountCatalogAdminPanel
-        isTab={isTab}
-        handleAccountCatalogQuery={handleAccountCatalogQuery}
-        acctCatalogQuery={acctCatalogQuery}
-        setAcctCatalogQuery={setAcctCatalogQuery}
-        openAccountCatalogCreateModal={openAccountCatalogCreateModal}
-        openAccountCatalogRenameModal={openAccountCatalogRenameModal}
-        acctCatalogUpsertBusy={acctCatalogUpsertBusy}
-        acctCatalogModalMode={acctCatalogModalMode}
-        acctCatalogBusy={acctCatalogBusy}
-        acctCatalogError={acctCatalogError}
-        acctCatalogDeleteError={acctCatalogDeleteError}
-        acctCatalogUpsertResult={acctCatalogUpsertResult}
-        showDebugJson={showDebugJson}
-        acctCatalogDeleteResult={acctCatalogDeleteResult}
-        acctCatalogResult={acctCatalogResult}
-        acctCatalogDeleteBusy={acctCatalogDeleteBusy}
-        acctCatalogDeletingRowId={acctCatalogDeletingRowId}
-        handleAccountCatalogDelete={handleAccountCatalogDelete}
-        acctCatalogCreateOpen={acctCatalogCreateOpen}
-        closeAccountCatalogCreateModal={closeAccountCatalogCreateModal}
-        acctCatalogUpsertForm={acctCatalogUpsertForm}
-        setAcctCatalogUpsertForm={setAcctCatalogUpsertForm}
-        acctCatalogUpsertError={acctCatalogUpsertError}
-        handleAccountCatalogUpsert={handleAccountCatalogUpsert}
-      />
+            <WorkspaceContentPanels
+              activeTab={activeTab}
+              consumptionController={consumptionController}
+              budgetController={budgetController}
+              appSettings={appSettings}
+            />
 
-      <AdminDbPanel
-        isAdminDeveloperMode={isAdminDeveloperMode}
-        refreshDbStatus={refreshDbStatus}
-        dbBusy={dbBusy}
-        handleRunMigrations={handleRunMigrations}
-        dbImportPath={dbImportPath}
-        setDbImportPath={setDbImportPath}
-        handlePickDbImportPath={handlePickDbImportPath}
-        handleImportDbFromPath={handleImportDbFromPath}
-        dbStatusError={dbStatusError}
-        dbStatus={dbStatus}
-        dbLastResult={dbLastResult}
-        dbImportLastResult={dbImportLastResult}
-      />
+            <Suspense fallback={<section className="card panel">模块加载中...</section>}>
+              <DataManagementSection
+                isActive={activeTab === "data-management"}
+                invalidationEpoch={ledgerVersion}
+                onImported={() => {
+                  void databaseController.refreshStatus();
+                  notifyLocalMutation();
+                }}
+                onRulesChanged={notifyLocalMutation}
+                accountCatalogController={accountCatalogController}
+                databaseController={databaseController}
+              />
 
-      <Suspense fallback={isTab("import-center") ? <section className="card panel">数据导入模块加载中...</section> : null}>
-      <ImportCenterSections
-        active={isTab("import-center")}
-        invalidationEpoch={importInvalidationEpoch}
-        onImported={handleImportCompleted}
-      />
-      </Suspense>
-
-      <Suspense fallback={isTab("admin") ? <section className="card panel">高级管理模块加载中...</section> : null}>
-      <AdminSections
-        isTab={isTab}
-        developerMode={developerMode}
-        showDebugJson={showDebugJson}
-        isAdminDeveloperMode={isAdminDeveloperMode}
-        setShowRawJson={setShowRawJson}
-        showRawJson={showRawJson}
-        showQueryWorkbench={showQueryWorkbench}
-        queryWorkbenchHeader={queryWorkbenchHeader}
-        queryWorkbenchGridModeClass={queryWorkbenchGridModeClass}
-        isAdminVisibleWorkbench={isAdminVisibleWorkbench}
-        databaseController={databaseController}
-        validationController={validationController}
-        accountCatalogController={accountCatalogController}
-        recordsController={recordsController}
-        manualEntryController={manualEntryController}
-      />
-      </Suspense>
-
-      <ReturnAnalysisSection
-        isActive={isTab("return-analysis")}
-        controller={investmentController}
-        accountSelectOptions={accountSelectOptions}
-        accountSelectOptionsLoading={accountSelectOptionsLoading}
-        showRawJson={showRawJson}
-      />
-
-      <Suspense fallback={isTab("export-analysis") ? <section className="card panel">智能分析模块加载中...</section> : null}>
-      <AnalysisExportSection
-        isActive={isTab("export-analysis")}
-        currentYearText={currentYearText}
-        defaultHideAmounts={amountPrivacyMasked}
-        fireWithdrawalRate={appSettings.fireWithdrawalRate}
-        appSettings={appSettings}
-        allowLocalCli={isDesktopApp}
-      />
-
-      <WealthOverviewSection
-        isActive={isTab("wealth-overview")}
-        controller={wealthController}
-        isMobileMode={isMobileMode}
-        showRawJson={showRawJson}
-      />
-      </Suspense>
-
-      {isAdminDeveloperMode ? <section className="card panel roadmap-panel">
-        <div className="panel-header">
-          <h2>后续迁移计划</h2>
-          <p>基座稳定后，按低风险到高价值的顺序推进。</p>
-        </div>
-        <ol className="roadmap-list">
-          <li>已完成：数据库路径初始化 + 迁移执行（复用 `db/migrations/*.sql`）。</li>
-          <li>已完成：4 个核心分析接口 Rust 迁移（`investment-return/curve`, `wealth-overview/curve`）。</li>
-          <li>已完成：Rust adapter CLI 接入差分 runner，全量 `25 case + 2 cross-check` 通过。</li>
-          <li>当前阶段：Tauri 基座页接入 4 个接口 Probe，进入 desktop UI 验证。</li>
-          <li>下一步：把验证通过的接口整理为正式工作台页面（替换临时 JSON probe）。</li>
-        </ol>
-      </section> : null}
-        </div> : null}
+              {activeTab === "export-analysis" ? (
+                <div className="stack">
+                  <div className="page-header-bar">
+                    <h2>导出快照</h2>
+                  </div>
+                  <AnalysisExportSection
+                    isActive
+                    currentYearText={currentYearText}
+                    defaultHideAmounts={amountPrivacyMasked}
+                    fireWithdrawalRate={appSettings.fireWithdrawalRate}
+                  />
+                </div>
+              ) : null}
+            </Suspense>
+          </div>
+        )}
       </div>
     </main>
   );

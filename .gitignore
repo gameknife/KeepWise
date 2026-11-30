@@ -5,6 +5,7 @@ __pycache__/
 
 # Build / CI artifacts
 .artifacts/
+apps/keepwise-tauri/dist-portable/
 
 # Local databases / temp
 /data/

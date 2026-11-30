@@ -28,11 +28,7 @@ pub(super) fn write_json_atomic<T: Serialize>(path: &Path, payload: &T) -> Resul
 }
 
 pub(super) fn resolve_sync_dir(app: &AppHandle, create: bool) -> Result<PathBuf, String> {
-    let base = app
-        .path()
-        .app_config_dir()
-        .map_err(|e| format!("解析 app_config_dir 失败: {e}"))?;
-    let sync_dir = base.join(SYNC_DIR_NAME);
+    let sync_dir = resolve_runtime_paths(app)?.sync_dir;
     if create {
         fs::create_dir_all(&sync_dir).map_err(|e| format!("创建同步目录失败: {e}"))?;
     }

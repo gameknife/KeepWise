@@ -1,49 +1,461 @@
+/* ==========================================================================
+   KeepWise Multi-Palette Dual-Theme Design Tokens
+   Palettes: emerald (默认·翡翠私行) | warm (晨曦暖金) | cobalt (极光蓝调)
+   Modes: light | dark
+   ========================================================================== */
+
+/* ── Default: 翡翠私行 (Emerald) · Light ── */
+:root,
+:root[data-theme="light"],
+:root[data-palette="emerald"][data-theme="light"] {
+  --bg-canvas: #f3f5f8;
+  --bg-ambient:
+    radial-gradient(920px 440px at 14% -8%, rgba(16, 185, 129, 0.075), transparent 62%),
+    radial-gradient(720px 380px at 92% 4%, rgba(59, 130, 246, 0.055), transparent 58%);
+  --bg-sidebar: #fafbfc;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #ffffff;
+  --bg-surface-subtle: #f5f7fa;
+  --bg-surface-hover: #eef2f6;
+  --bg-segmented: #e9edf3;
+  --bg-segmented-active: #ffffff;
+  --bg-input: #ffffff;
+  --bg-overlay: rgba(15, 23, 42, 0.38);
+
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --border-hairline: rgba(15, 23, 42, 0.06);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-placeholder: #94a3b8;
+
+  --kw-accent-rgb: 13, 148, 136;
+  --kw-accent: #0d9488;
+  --kw-accent-strong: #059669;
+  --kw-accent-soft: rgba(13, 148, 136, 0.1);
+  --kw-accent-border: rgba(13, 148, 136, 0.28);
+  --kw-accent-text: #0f766e;
+
+  --cta-bg: linear-gradient(135deg, #0d9488 0%, #059669 100%);
+  --cta-shadow: 0 6px 16px -4px rgba(13, 148, 136, 0.42);
+
+  --hero-bg: linear-gradient(135deg, #e7f6f3 0%, #d8f0eb 52%, #edf9f6 100%);
+  --hero-border: rgba(13, 148, 136, 0.24);
+  --hero-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    0 12px 26px -14px rgba(13, 148, 136, 0.24),
+    0 1px 2px rgba(15, 23, 42, 0.04);
+  --hero-text: #0c3b36;
+  --hero-muted: #3d6b65;
+  --hero-badge-bg: rgba(13, 148, 136, 0.14);
+  --hero-badge-text: #047857;
+  --hero-warn-bg: rgba(225, 29, 72, 0.11);
+  --hero-warn-text: #be123c;
+  --hero-mid-text: #b45309;
+  --hero-bar-track: rgba(12, 59, 54, 0.1);
+  --hero-sheen:
+    radial-gradient(400px 180px at 88% -12%, rgba(255, 255, 255, 0.72), transparent 65%),
+    radial-gradient(260px 160px at 8% 112%, rgba(13, 148, 136, 0.08), transparent 60%);
+
+  --tone-good-text: #059669;
+  --tone-good-bg: rgba(16, 185, 129, 0.1);
+  --tone-good-border: rgba(16, 185, 129, 0.24);
+
+  --tone-warn-text: #e11d48;
+  --tone-warn-bg: rgba(244, 63, 94, 0.09);
+  --tone-warn-border: rgba(244, 63, 94, 0.24);
+
+  --tone-amber-text: #b45309;
+  --tone-amber-bg: rgba(245, 158, 11, 0.11);
+  --tone-amber-border: rgba(245, 158, 11, 0.28);
+
+  --chart-grid: #e8ecf2;
+  --chart-baseline: #d5dce6;
+  --chart-axis: #64748b;
+  --chart-halo: #ffffff;
+  --chart-cash: #3b82f6;
+  --chart-re: #8b5cf6;
+  --chart-inv: #f59e0b;
+  --chart-debt: #f43f5e;
+  --chart-trend: #0d9488;
+  --tooltip-bg: rgba(255, 255, 255, 0.94);
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.06), 0 14px 30px -14px rgba(15, 23, 42, 0.12);
+  --shadow-pill: 0 1px 3px rgba(15, 23, 42, 0.1);
+  --shadow-modal: 0 24px 60px rgba(15, 23, 42, 0.18);
+  --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.05);
+
+  --kw-scroll-track: transparent;
+  --kw-scroll-thumb: rgba(100, 116, 139, 0.24);
+  --kw-scroll-thumb-hover: rgba(100, 116, 139, 0.42);
+
+  color-scheme: light;
+}
+
+/* ── 翡翠私行 (Emerald) · Dark ── */
+:root[data-theme="dark"],
+:root[data-palette="emerald"][data-theme="dark"] {
+  --bg-canvas: #05070b;
+  --bg-ambient:
+    radial-gradient(880px 440px at 18% -10%, rgba(20, 184, 166, 0.09), transparent 62%),
+    radial-gradient(640px 380px at 88% 8%, rgba(59, 130, 246, 0.06), transparent 60%);
+  --bg-sidebar: #080b11;
+  --bg-surface: #0c1018;
+  --bg-surface-elevated: linear-gradient(180deg, #10151f 0%, #0b0f17 100%);
+  --bg-surface-subtle: rgba(255, 255, 255, 0.028);
+  --bg-surface-hover: rgba(255, 255, 255, 0.055);
+  --bg-segmented: #090d14;
+  --bg-segmented-active: #161d2b;
+  --bg-input: #080b12;
+  --bg-overlay: rgba(2, 4, 8, 0.76);
+
+  --border-subtle: rgba(255, 255, 255, 0.068);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-hairline: rgba(255, 255, 255, 0.048);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #7f8ea3;
+  --text-placeholder: #4e5b6e;
+
+  --kw-accent-rgb: 45, 212, 191;
+  --kw-accent: #14b8a6;
+  --kw-accent-strong: #059669;
+  --kw-accent-soft: rgba(45, 212, 191, 0.12);
+  --kw-accent-border: rgba(45, 212, 191, 0.3);
+  --kw-accent-text: #5eead4;
+
+  --cta-bg: linear-gradient(135deg, #14b8a6 0%, #059669 100%);
+  --cta-shadow: 0 8px 22px -6px rgba(20, 184, 166, 0.48);
+
+  --hero-bg: linear-gradient(135deg, #07201e 0%, #09191f 52%, #0c1320 100%);
+  --hero-border: rgba(45, 212, 191, 0.26);
+  --hero-shadow: inset 0 1px 0 rgba(94, 234, 212, 0.2), 0 20px 44px -16px rgba(0, 0, 0, 0.88);
+  --hero-text: #f8fafc;
+  --hero-muted: rgba(153, 246, 228, 0.72);
+  --hero-badge-bg: rgba(52, 211, 153, 0.15);
+  --hero-badge-text: #5eead4;
+  --hero-warn-bg: rgba(251, 113, 133, 0.18);
+  --hero-warn-text: #fda4af;
+  --hero-mid-text: #fde68a;
+  --hero-bar-track: rgba(255, 255, 255, 0.14);
+  --hero-sheen:
+    radial-gradient(400px 180px at 88% -12%, rgba(255, 255, 255, 0.14), transparent 65%),
+    radial-gradient(260px 160px at 8% 112%, rgba(255, 255, 255, 0.07), transparent 60%);
+
+  --tone-good-text: #34d399;
+  --tone-good-bg: rgba(16, 185, 129, 0.13);
+  --tone-good-border: rgba(16, 185, 129, 0.28);
+
+  --tone-warn-text: #fb7185;
+  --tone-warn-bg: rgba(244, 63, 94, 0.13);
+  --tone-warn-border: rgba(244, 63, 94, 0.28);
+
+  --tone-amber-text: #fbbf24;
+  --tone-amber-bg: rgba(245, 158, 11, 0.13);
+  --tone-amber-border: rgba(245, 158, 11, 0.28);
+
+  --chart-grid: rgba(148, 163, 184, 0.09);
+  --chart-baseline: rgba(148, 163, 184, 0.17);
+  --chart-axis: #7f8ea3;
+  --chart-halo: #0c1018;
+  --chart-cash: #60a5fa;
+  --chart-re: #a78bfa;
+  --chart-inv: #fbbf24;
+  --chart-debt: #fb7185;
+  --chart-trend: #2dd4bf;
+  --tooltip-bg: rgba(9, 13, 21, 0.96);
+
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.048), 0 14px 32px -14px rgba(0, 0, 0, 0.78);
+  --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.085), 0 18px 36px -14px rgba(0, 0, 0, 0.88);
+  --shadow-pill: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.72);
+  --shadow-subtle: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+
+  --kw-scroll-track: transparent;
+  --kw-scroll-thumb: rgba(148, 163, 184, 0.2);
+  --kw-scroll-thumb-hover: rgba(148, 163, 184, 0.35);
+
+  color-scheme: dark;
+}
+
+/* ── 晨曦暖金 (Warm Editorial) · Light ── */
+:root[data-palette="warm"][data-theme="light"] {
+  --bg-canvas: #f6f3ee;
+  --bg-ambient:
+    radial-gradient(900px 440px at 12% -6%, rgba(217, 119, 6, 0.075), transparent 62%),
+    radial-gradient(700px 360px at 90% 4%, rgba(16, 185, 129, 0.055), transparent 58%);
+  --bg-sidebar: #fbf9f5;
+  --bg-surface: #fffdf9;
+  --bg-surface-elevated: #fffdf9;
+  --bg-surface-subtle: #f3efe8;
+  --bg-surface-hover: #ede7dc;
+  --bg-segmented: #ebe5dc;
+  --bg-segmented-active: #fffdf9;
+  --bg-input: #fffdf9;
+
+  --border-subtle: rgba(68, 56, 42, 0.085);
+  --border-strong: rgba(68, 56, 42, 0.18);
+  --border-hairline: rgba(68, 56, 42, 0.065);
+
+  --text-primary: #1f1b16;
+  --text-secondary: #574f45;
+  --text-muted: #83786b;
+  --text-placeholder: #a69b8d;
+
+  --kw-accent-rgb: 180, 83, 9;
+  --kw-accent: #b45309;
+  --kw-accent-strong: #92400e;
+  --kw-accent-soft: rgba(180, 83, 9, 0.1);
+  --kw-accent-border: rgba(180, 83, 9, 0.28);
+  --kw-accent-text: #92400e;
+
+  --cta-bg: linear-gradient(135deg, #292524 0%, #44403c 100%);
+  --cta-shadow: 0 8px 18px -6px rgba(41, 37, 36, 0.45);
+
+  --hero-bg: linear-gradient(135deg, #fbf1e2 0%, #f5e5cc 54%, #fdf8f0 100%);
+  --hero-border: rgba(180, 83, 9, 0.22);
+  --hero-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    0 12px 26px -14px rgba(180, 83, 9, 0.2),
+    0 1px 2px rgba(68, 56, 42, 0.04);
+  --hero-text: #342416;
+  --hero-muted: #785d44;
+  --hero-badge-bg: rgba(180, 83, 9, 0.13);
+  --hero-badge-text: #9a3412;
+  --hero-warn-bg: rgba(225, 29, 72, 0.11);
+  --hero-warn-text: #be123c;
+  --hero-mid-text: #b45309;
+  --hero-bar-track: rgba(52, 36, 22, 0.1);
+  --hero-sheen:
+    radial-gradient(400px 180px at 88% -12%, rgba(255, 255, 255, 0.75), transparent 65%),
+    radial-gradient(260px 160px at 8% 112%, rgba(217, 119, 6, 0.09), transparent 60%);
+
+  --chart-grid: #eae4da;
+  --chart-baseline: #d7cec0;
+  --chart-axis: #83786b;
+  --chart-halo: #fffdf9;
+  --chart-cash: #3b82f6;
+  --chart-re: #9333ea;
+  --chart-inv: #d97706;
+  --chart-debt: #e11d48;
+  --chart-trend: #0f766e;
+  --tooltip-bg: rgba(255, 253, 249, 0.96);
+
+  --shadow-card: 0 1px 2px rgba(68, 56, 42, 0.04), 0 10px 26px -14px rgba(68, 56, 42, 0.11);
+  --shadow-card-hover: 0 6px 18px rgba(68, 56, 42, 0.08), 0 16px 32px -14px rgba(68, 56, 42, 0.14);
+  --shadow-pill: 0 1px 3px rgba(68, 56, 42, 0.12);
+}
+
+/* ── 晨曦暖金 (Warm Editorial) · Dark ── */
+:root[data-palette="warm"][data-theme="dark"] {
+  --bg-canvas: #080706;
+  --bg-ambient:
+    radial-gradient(880px 440px at 15% -10%, rgba(217, 119, 6, 0.09), transparent 60%),
+    radial-gradient(660px 380px at 90% 8%, rgba(245, 158, 11, 0.05), transparent 60%);
+  --bg-sidebar: #0d0b0a;
+  --bg-surface: #110f0d;
+  --bg-surface-elevated: linear-gradient(180deg, #15120f 0%, #100e0c 100%);
+  --bg-surface-subtle: rgba(255, 244, 229, 0.028);
+  --bg-surface-hover: rgba(255, 244, 229, 0.055);
+  --bg-segmented: #0e0c0a;
+  --bg-segmented-active: #1d1915;
+  --bg-input: #0b0a08;
+
+  --border-subtle: rgba(255, 244, 229, 0.068);
+  --border-strong: rgba(255, 244, 229, 0.15);
+  --border-hairline: rgba(255, 244, 229, 0.05);
+
+  --text-primary: #f7f3ec;
+  --text-secondary: #d6cec2;
+  --text-muted: #93887a;
+  --text-placeholder: #62594f;
+
+  --kw-accent-rgb: 245, 158, 11;
+  --kw-accent: #f59e0b;
+  --kw-accent-strong: #d97706;
+  --kw-accent-soft: rgba(245, 158, 11, 0.13);
+  --kw-accent-border: rgba(245, 158, 11, 0.32);
+  --kw-accent-text: #fcd34d;
+
+  --cta-bg: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  --cta-shadow: 0 8px 22px -6px rgba(217, 119, 6, 0.48);
+
+  --hero-bg: linear-gradient(135deg, #1f1710 0%, #16120e 55%, #110f0d 100%);
+  --hero-border: rgba(251, 191, 36, 0.26);
+  --hero-shadow: inset 0 1px 0 rgba(253, 224, 71, 0.16), 0 22px 44px -16px rgba(0, 0, 0, 0.88);
+  --hero-text: #fdfaf5;
+  --hero-muted: rgba(253, 230, 138, 0.72);
+  --hero-badge-bg: rgba(251, 191, 36, 0.16);
+  --hero-badge-text: #fde68a;
+
+  --chart-grid: rgba(255, 244, 229, 0.07);
+  --chart-baseline: rgba(255, 244, 229, 0.14);
+  --chart-axis: #93887a;
+  --chart-halo: #110f0d;
+  --chart-cash: #60a5fa;
+  --chart-re: #c084fc;
+  --chart-inv: #fbbf24;
+  --chart-debt: #fb7185;
+  --chart-trend: #34d399;
+  --tooltip-bg: rgba(16, 14, 12, 0.96);
+
+  --shadow-card: inset 0 1px 0 rgba(255, 244, 229, 0.048), 0 14px 32px -14px rgba(0, 0, 0, 0.82);
+  --shadow-card-hover: inset 0 1px 0 rgba(255, 244, 229, 0.09), 0 18px 36px -14px rgba(0, 0, 0, 0.9);
+  --shadow-pill: inset 0 1px 0 rgba(255, 244, 229, 0.075);
+}
+
+/* ── 极光蓝调 (Midnight Cobalt) · Light ── */
+:root[data-palette="cobalt"][data-theme="light"] {
+  --bg-canvas: #f1f4fa;
+  --bg-ambient:
+    radial-gradient(880px 440px at 14% -8%, rgba(79, 70, 229, 0.09), transparent 62%),
+    radial-gradient(680px 380px at 90% 4%, rgba(14, 165, 233, 0.085), transparent 58%);
+  --bg-sidebar: rgba(255, 255, 255, 0.86);
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: rgba(255, 255, 255, 0.94);
+  --bg-surface-subtle: #eef2f9;
+  --bg-surface-hover: #e5ebf7;
+  --bg-segmented: #e5eaf5;
+  --bg-segmented-active: #ffffff;
+  --bg-input: #ffffff;
+
+  --border-subtle: rgba(30, 41, 59, 0.08);
+  --border-strong: rgba(30, 41, 59, 0.17);
+  --border-hairline: rgba(30, 41, 59, 0.06);
+
+  --kw-accent-rgb: 79, 70, 229;
+  --kw-accent: #4f46e5;
+  --kw-accent-strong: #2563eb;
+  --kw-accent-soft: rgba(79, 70, 229, 0.1);
+  --kw-accent-border: rgba(79, 70, 229, 0.28);
+  --kw-accent-text: #4338ca;
+
+  --cta-bg: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
+  --cta-shadow: 0 8px 18px -5px rgba(79, 70, 229, 0.45);
+
+  --hero-bg: linear-gradient(135deg, #eaefff 0%, #dde6fe 52%, #f2f5ff 100%);
+  --hero-border: rgba(79, 70, 229, 0.22);
+  --hero-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    0 12px 26px -14px rgba(79, 70, 229, 0.22),
+    0 1px 2px rgba(30, 41, 59, 0.04);
+  --hero-text: #1b2159;
+  --hero-muted: #4b578f;
+  --hero-badge-bg: rgba(16, 185, 129, 0.14);
+  --hero-badge-text: #047857;
+  --hero-warn-bg: rgba(225, 29, 72, 0.11);
+  --hero-warn-text: #be123c;
+  --hero-mid-text: #b45309;
+  --hero-bar-track: rgba(27, 33, 89, 0.1);
+  --hero-sheen:
+    radial-gradient(400px 180px at 88% -12%, rgba(255, 255, 255, 0.78), transparent 65%),
+    radial-gradient(260px 160px at 8% 112%, rgba(79, 70, 229, 0.09), transparent 60%);
+
+  --chart-grid: #e4eaf4;
+  --chart-baseline: #cfd8ea;
+  --chart-axis: #64748b;
+  --chart-halo: #ffffff;
+  --chart-cash: #0ea5e9;
+  --chart-re: #6366f1;
+  --chart-inv: #f59e0b;
+  --chart-debt: #f43f5e;
+  --chart-trend: #4f46e5;
+  --tooltip-bg: rgba(255, 255, 255, 0.96);
+
+  --shadow-card: 0 1px 2px rgba(30, 41, 59, 0.04), 0 10px 28px -12px rgba(79, 70, 229, 0.11);
+  --shadow-card-hover: 0 6px 16px rgba(30, 41, 59, 0.06), 0 16px 34px -14px rgba(79, 70, 229, 0.16);
+}
+
+/* ── 极光蓝调 (Midnight Cobalt) · Dark ── */
+:root[data-palette="cobalt"][data-theme="dark"] {
+  --bg-canvas: #04060d;
+  --bg-ambient:
+    radial-gradient(920px 440px at 18% -12%, rgba(99, 102, 241, 0.15), transparent 62%),
+    radial-gradient(660px 380px at 88% 8%, rgba(14, 165, 233, 0.1), transparent 60%);
+  --bg-sidebar: #070a14;
+  --bg-surface: #0a0f1c;
+  --bg-surface-elevated: linear-gradient(180deg, #0e1424 0%, #090d19 100%);
+  --bg-surface-subtle: rgba(148, 163, 184, 0.042);
+  --bg-surface-hover: rgba(148, 163, 184, 0.08);
+  --bg-segmented: #080c17;
+  --bg-segmented-active: #151d33;
+  --bg-input: #070a14;
+
+  --border-subtle: rgba(148, 163, 184, 0.095);
+  --border-strong: rgba(148, 163, 184, 0.19);
+  --border-hairline: rgba(148, 163, 184, 0.065);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #7f90ad;
+  --text-placeholder: #50607b;
+
+  --kw-accent-rgb: 129, 140, 248;
+  --kw-accent: #6366f1;
+  --kw-accent-strong: #2563eb;
+  --kw-accent-soft: rgba(99, 102, 241, 0.16);
+  --kw-accent-border: rgba(129, 140, 248, 0.34);
+  --kw-accent-text: #a5b4fc;
+
+  --cta-bg: linear-gradient(135deg, #6366f1 0%, #2563eb 100%);
+  --cta-shadow: 0 8px 24px -5px rgba(99, 102, 241, 0.56);
+
+  --hero-bg: linear-gradient(135deg, #131236 0%, #0f1933 52%, #0a0f1d 100%);
+  --hero-border: rgba(129, 140, 248, 0.3);
+  --hero-shadow: inset 0 1px 0 rgba(165, 180, 252, 0.2), 0 22px 46px -16px rgba(0, 0, 0, 0.9);
+  --hero-text: #ffffff;
+  --hero-muted: rgba(199, 210, 254, 0.78);
+  --hero-badge-bg: rgba(52, 211, 153, 0.16);
+  --hero-badge-text: #6ee7b7;
+
+  --chart-grid: rgba(148, 163, 184, 0.09);
+  --chart-baseline: rgba(148, 163, 184, 0.17);
+  --chart-axis: #7f90ad;
+  --chart-halo: #0a0f1c;
+  --chart-cash: #38bdf8;
+  --chart-re: #818cf8;
+  --chart-inv: #fbbf24;
+  --chart-debt: #fb7185;
+  --chart-trend: #38bdf8;
+  --tooltip-bg: rgba(9, 13, 25, 0.96);
+
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 34px -14px rgba(0, 0, 0, 0.82);
+  --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 20px 38px -14px rgba(0, 0, 0, 0.9);
+  --shadow-pill: inset 0 1px 0 rgba(255, 255, 255, 0.085);
+}
+
+/* ── Global Typography & Scrollbar Base ── */
 :root {
-  --kw-accent-rgb: 52, 198, 173;
-  --kw-accent: #34c6ad;
-  --kw-accent-strong: #2fb59f;
-  --kw-accent-text: #a9f3e7;
-  --kw-scroll-track: rgba(255, 255, 255, 0.035);
-  --kw-scroll-thumb: rgba(161, 226, 214, 0.22);
-  --kw-scroll-thumb-hover: rgba(161, 226, 214, 0.36);
   font-family:
-    "Avenir Next", "SF Pro Display", "Segoe UI",
-    "Noto Sans CJK SC", "Noto Sans SC",
-    "PingFang SC", "Hiragino Sans GB",
-    "Microsoft YaHei",
-    system-ui, sans-serif;
+    "SF Pro Display", "PingFang SC", "Avenir Next", "Segoe UI",
+    "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
   line-height: 1.45;
   font-weight: 400;
-  color: #f3efe5;
-  background:
-    radial-gradient(circle at 14% 8%, rgba(var(--kw-accent-rgb), 0.22), transparent 36%),
-    radial-gradient(circle at 88% 18%, rgba(76, 135, 176, 0.18), transparent 42%),
-    radial-gradient(circle at 70% 90%, rgba(79, 129, 110, 0.16), transparent 40%),
-    #0b1319;
+  color: var(--text-primary);
+  background: var(--bg-canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  -webkit-text-size-adjust: 100%;
-  color-scheme: dark;
-}
-* {
-  box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-  height: 100vh;
-  overflow: hidden;
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
   scrollbar-color: var(--kw-scroll-thumb) var(--kw-scroll-track);
 }
 
+body,
 #root {
-  min-height: 100vh;
+  margin: 0;
   height: 100vh;
   overflow: hidden;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
 }
 
 button,
@@ -53,41 +465,29 @@ select {
   font: inherit;
 }
 
-select {
-  color-scheme: dark;
-}
-
 select option,
 select optgroup {
-  background: #171c22;
-  color: #f4efe4;
-}
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--kw-scroll-thumb) var(--kw-scroll-track);
+  background: var(--bg-surface);
+  color: var(--text-primary);
 }
 
 *::-webkit-scrollbar {
-  width: 11px;
-  height: 11px;
+  width: 9px;
+  height: 9px;
 }
 
 *::-webkit-scrollbar-track {
   background: var(--kw-scroll-track);
-  border-radius: 10px;
 }
 
 *::-webkit-scrollbar-thumb {
   background: var(--kw-scroll-thumb);
-  border-radius: 10px;
-  border: 2px solid rgba(11, 19, 25, 0.65);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 *::-webkit-scrollbar-thumb:hover {
   background: var(--kw-scroll-thumb-hover);
-}
-
-*::-webkit-scrollbar-corner {
-  background: transparent;
+  background-clip: content-box;
 }

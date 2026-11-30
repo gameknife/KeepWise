@@ -1,11 +1,6 @@
 import { invoke } from "./invoke";
 
 export type ReadAssetClass = "cash" | "real_estate" | "liability";
-export type AccountQueryKind = "all" | "investment" | ReadAssetClass;
-
-export type MetaAccountsQueryRequest = {
-  kind?: AccountQueryKind;
-};
 
 export type QueryTransactionsRequest = {
   limit?: number;
@@ -34,27 +29,6 @@ export type QueryAssetValuationsRequest = {
 
 export type QueryImportJobsRequest = {
   limit?: number;
-};
-
-export type MetaInvestmentAccount = {
-  account_id: string;
-  account_name: string;
-  record_count: number;
-  first_snapshot_date: string;
-  latest_snapshot_date: string;
-};
-
-export type MetaAssetAccount = MetaInvestmentAccount & {
-  asset_class: ReadAssetClass;
-};
-
-export type MetaAccountsPayload = {
-  kind: AccountQueryKind;
-  accounts: Array<MetaInvestmentAccount | MetaAssetAccount>;
-  investment_accounts: MetaInvestmentAccount[];
-  cash_accounts: MetaAssetAccount[];
-  real_estate_accounts: MetaAssetAccount[];
-  liability_accounts: MetaAssetAccount[];
 };
 
 export type QueryTransactionRow = {
@@ -162,10 +136,6 @@ export type ImportJobsPayload = {
   };
   rows: ImportJobRow[];
 };
-
-export async function queryMetaAccounts(req: MetaAccountsQueryRequest): Promise<MetaAccountsPayload> {
-  return invoke<MetaAccountsPayload>("meta_accounts_query", { req });
-}
 
 export async function queryTransactions(req: QueryTransactionsRequest): Promise<QueryTransactionsPayload> {
   return invoke<QueryTransactionsPayload>("query_transactions", { req });

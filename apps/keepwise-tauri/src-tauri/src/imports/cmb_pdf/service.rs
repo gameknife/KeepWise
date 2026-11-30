@@ -85,6 +85,44 @@ pub(super) fn load_historical_mortgage_records(
         .collect())
 }
 
+pub(super) fn build_preview_and_rows_from_db(
+    pdf_path: &Path,
+    review_threshold: f64,
+    db_path: &Path,
+    historical_mortgage_records: &[BankPdfTransaction],
+) -> Result<(PdfHeader, Vec<ClassifiedPdfRow>, Value), String> {
+    let (header, records) = parse_pdf(pdf_path)?;
+    let merchant_map = load_merchant_map_from_db(db_path)?;
+    let category_rules = load_category_rules_from_db(db_path)?
+        .into_iter()
+        .map(|r| CategoryRule {
+            priority: r.priority,
+            match_type: r.match_type,
+            pattern: r.pattern,
+            expense_category: r.expense_category,
+            confidence: r.confidence,
+        })
+        .collect::<Vec<_>>();
+    let transfer_whitelist = load_whitelist_names_from_db(db_path)?;
+    let (rows, mut preview) = classify_transactions(
+        &header,
+        &records,
+        historical_mortgage_records,
+        &transfer_whitelist,
+        &merchant_map,
+        &category_rules,
+        review_threshold,
+    );
+    preview["file"] = json!({
+        "path": pdf_path.to_string_lossy().to_string(),
+        "name": pdf_path.file_name().and_then(|s| s.to_str()).unwrap_or_default(),
+        "stable_source_name": stable_source_name(&header),
+    });
+    Ok((header, rows, preview))
+}
+
+#[allow(dead_code)]
+#[cfg(test)]
 pub(super) fn build_preview_and_rows_with_rules_dir(
     pdf_path: &Path,
     review_threshold: f64,

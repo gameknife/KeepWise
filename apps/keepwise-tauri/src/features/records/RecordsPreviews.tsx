@@ -170,106 +170,33 @@ export function InvestmentReturnsPreview({
 }
 
 
-export function MetaAccountsPreview({
-  data,
-  PreviewStat,
-  SortableHeaderButton,
-  nextSortState,
-  compareSortValues,
-}: {
-  data: unknown;
-  PreviewStat: ComponentType<PreviewStatProps>;
-  SortableHeaderButton: ComponentType<SortableHeaderButtonProps>;
-  nextSortState: (
-    activeSortKey: string,
-    activeSortDir: TableSortDirection,
-    targetSortKey: string,
-  ) => { key: string; dir: TableSortDirection };
-  compareSortValues: (a: unknown, b: unknown) => number;
-}) {
-  const [sortKey, setSortKey] = useState<string>("latest_snapshot_date");
-  const [sortDir, setSortDir] = useState<TableSortDirection>("desc");
-  if (!isRecord(data)) return null;
-  const kind = readString(data, "kind") ?? "-";
-  const selected = readArray(data, "accounts").length;
-  const inv = readArray(data, "investment_accounts").length;
-  const cash = readArray(data, "cash_accounts").length;
-  const re = readArray(data, "real_estate_accounts").length;
-  const liab = readArray(data, "liability_accounts").length;
-  const rows = readArray(data, "accounts").filter(isRecord);
-  const sortedRows = [...rows].sort((a, b) => {
-    const valueFor = (row: Record<string, unknown>) => {
-      switch (sortKey) {
-        case "account_name":
-          return row.account_name ?? row.account_id;
-        case "kind_or_type":
-          return row.asset_class ?? row.account_type ?? "investment";
-        case "record_count":
-          return row.record_count;
-        case "latest_snapshot_date":
-          return row.latest_snapshot_date;
-        default:
-          return "";
-      }
-    };
-    const cmp = compareSortValues(valueFor(a), valueFor(b));
-    return sortDir === "asc" ? cmp : -cmp;
-  });
-  const toggleSort = (key: string) => {
-    const next = nextSortState(sortKey, sortDir, key);
-    setSortKey(next.key);
-    setSortDir(next.dir);
-  };
-  return (
-    <div className="subcard preview-card">
-      <div className="preview-header">
-        <h3>Meta Accounts</h3>
-        <div className="preview-subtle">kind <code>{kind}</code></div>
-      </div>
-      <div className="preview-stat-grid">
-        <PreviewStat label="Selected" value={selected} />
-        <PreviewStat label="Investment" value={inv} />
-        <PreviewStat label="Cash" value={cash} />
-        <PreviewStat label="Real Estate" value={re} />
-        <PreviewStat label="Liability" value={liab} />
-      </div>
-      {sortedRows.length > 0 ? (
-        <div className="preview-table-wrap">
-          <table className="preview-table">
-            <thead>
-              <tr>
-                <th><SortableHeaderButton label="账户" sortKey="account_name" activeSortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} /></th>
-                <th><SortableHeaderButton label="类型/分类" sortKey="kind_or_type" activeSortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} /></th>
-                <th className="num"><SortableHeaderButton label="记录数" sortKey="record_count" activeSortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} /></th>
-                <th><SortableHeaderButton label="最新日期" sortKey="latest_snapshot_date" activeSortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} /></th>
-              </tr>
-            </thead>
-            <tbody>
-              {sortedRows.map((row, idx) => {
-                const name = (typeof row.account_name === "string" && row.account_name) || (typeof row.account_id === "string" ? row.account_id : "-");
-                const typeOrClass =
-                  (typeof row.asset_class === "string" && row.asset_class) ||
-                  (typeof row.account_type === "string" && row.account_type) ||
-                  "investment";
-                const count = typeof row.record_count === "number" ? row.record_count : "-";
-                const latest = typeof row.latest_snapshot_date === "string" ? row.latest_snapshot_date : "-";
-                return (
-                  <tr key={`${name}-${idx}`}>
-                    <td className="truncate-cell" title={name}>{name}</td>
-                    <td>{typeOrClass}</td>
-                    <td className="num">{String(count)}</td>
-                    <td>{latest}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-    </div>
-  );
+function formatRecordSourceLabel(sourceType?: string | null): string {
+  switch (sourceType) {
+    case "manual":
+      return "手动录入";
+    case "yzxy_csv":
+      return "有知有行 CSV";
+    case "yzxy_xlsx":
+      return "有知有行 Excel";
+    default:
+      return sourceType || "-";
+  }
 }
 
+function formatAssetClassLabel(assetClass?: string | null): string {
+  switch (assetClass) {
+    case "cash":
+      return "现金";
+    case "real_estate":
+      return "不动产";
+    case "liability":
+      return "负债";
+    case "investment":
+      return "投资";
+    default:
+      return assetClass || "-";
+  }
+}
 
 export function InvestmentsListPreview({
   data,
@@ -332,13 +259,10 @@ export function InvestmentsListPreview({
   };
   return (
     <div className="subcard preview-card">
-      <div className="preview-header">
-        <h3>投资记录查询</h3>
-      </div>
       <div className="preview-stat-grid">
-        <PreviewStat label="Count" value={count ?? 0} />
-        <PreviewStat label="Latest Assets (Yuan)" value={formatCentsShort(latestAssets)} />
-        <PreviewStat label="Net Transfer (Yuan)" value={formatCentsShort(netFlow)} />
+        <PreviewStat label="记录条数" value={count ?? 0} />
+        <PreviewStat label="最新总资产（元）" value={formatCentsShort(latestAssets)} />
+        <PreviewStat label="区间净转入（元）" value={formatCentsShort(netFlow)} />
       </div>
       {sortedRows.length > 0 ? (
         <div className="preview-table-wrap">
@@ -362,9 +286,9 @@ export function InvestmentsListPreview({
                   (typeof row.account_id === "string" ? row.account_id : "-");
                 const assets = typeof row.total_assets_cents === "number" ? formatCentsShort(row.total_assets_cents) : "-";
                 const transfer = typeof row.transfer_amount_cents === "number" ? formatCentsShort(row.transfer_amount_cents) : "-";
-                const source = typeof row.source_type === "string" ? row.source_type : "-";
+                const source = typeof row.source_type === "string" ? formatRecordSourceLabel(row.source_type) : "-";
                 return (
-                  <tr key={`${date}-${idx}`}>
+                  <tr key={rowId || `${date}-${idx}`}>
                     <td>{date}</td>
                     <td className="truncate-cell" title={name}>{name}</td>
                     <td className="num">{assets}</td>
@@ -402,7 +326,9 @@ export function InvestmentsListPreview({
             </tbody>
           </table>
         </div>
-      ) : null}
+      ) : (
+        <p className="placeholder">当前筛选条件下暂无历史投资记录。</p>
+      )}
     </div>
   );
 }
@@ -410,6 +336,10 @@ export function InvestmentsListPreview({
 
 export function AssetValuationsPreview({
   data,
+  deleteBusy = false,
+  deletingId = "",
+  onEditRow,
+  onDeleteRow,
   formatCentsShort,
   PreviewStat,
   SortableHeaderButton,
@@ -417,6 +347,10 @@ export function AssetValuationsPreview({
   compareSortValues,
 }: {
   data: unknown;
+  deleteBusy?: boolean;
+  deletingId?: string;
+  onEditRow?: (row: Record<string, unknown>) => void;
+  onDeleteRow?: (id: string, row: Record<string, unknown>) => void;
   formatCentsShort: (cents?: number) => string;
   PreviewStat: ComponentType<PreviewStatProps>;
   SortableHeaderButton: ComponentType<SortableHeaderButtonProps>;
@@ -461,15 +395,10 @@ export function AssetValuationsPreview({
   };
   return (
     <div className="subcard preview-card">
-      <div className="preview-header">
-        <h3>资产估值查询</h3>
-        <div className="preview-subtle">
-          class <code>{assetClass || "all"}</code>
-        </div>
-      </div>
       <div className="preview-stat-grid">
-        <PreviewStat label="Count" value={count ?? 0} />
-        <PreviewStat label="Sum Value (Yuan)" value={formatCentsShort(total)} />
+        <PreviewStat label="记录条数" value={count ?? 0} />
+        <PreviewStat label="估值合计（元）" value={formatCentsShort(total)} />
+        <PreviewStat label="当前分类" value={assetClass ? formatAssetClassLabel(assetClass) : "全部分类"} />
       </div>
       {sortedRows.length > 0 ? (
         <div className="preview-table-wrap">
@@ -479,33 +408,63 @@ export function AssetValuationsPreview({
                 <th><SortableHeaderButton label="日期" sortKey="snapshot_date" activeSortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} /></th>
                 <th><SortableHeaderButton label="账户" sortKey="account_name" activeSortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} /></th>
                 <th><SortableHeaderButton label="分类" sortKey="asset_class" activeSortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} /></th>
-                <th className="num"><SortableHeaderButton label="数值" sortKey="value_cents" activeSortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} /></th>
+                <th className="num"><SortableHeaderButton label="估值金额" sortKey="value_cents" activeSortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} /></th>
                 <th><SortableHeaderButton label="来源" sortKey="source_type" activeSortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} /></th>
+                {onEditRow || onDeleteRow ? <th>操作</th> : null}
               </tr>
             </thead>
             <tbody>
               {sortedRows.map((row, idx) => {
+                const rowId = typeof row.id === "string" ? row.id : "";
                 const date = typeof row.snapshot_date === "string" ? row.snapshot_date : "-";
                 const name =
                   (typeof row.account_name === "string" && row.account_name) ||
                   (typeof row.account_id === "string" ? row.account_id : "-");
-                const cls = typeof row.asset_class === "string" ? row.asset_class : "-";
+                const cls = typeof row.asset_class === "string" ? formatAssetClassLabel(row.asset_class) : "-";
                 const value = typeof row.value_cents === "number" ? formatCentsShort(row.value_cents) : "-";
-                const source = typeof row.source_type === "string" ? row.source_type : "-";
+                const source = typeof row.source_type === "string" ? formatRecordSourceLabel(row.source_type) : "-";
                 return (
-                  <tr key={`${date}-${idx}`}>
+                  <tr key={rowId || `${date}-${idx}`}>
                     <td>{date}</td>
                     <td className="truncate-cell" title={name}>{name}</td>
                     <td>{cls}</td>
                     <td className="num">{value}</td>
                     <td>{source}</td>
+                    {onEditRow || onDeleteRow ? (
+                      <td>
+                        <div className="table-actions-inline">
+                          {onEditRow ? (
+                            <button
+                              type="button"
+                              className="secondary-btn table-inline-btn"
+                              onClick={() => onEditRow(row)}
+                              disabled={!rowId}
+                            >
+                              修正
+                            </button>
+                          ) : null}
+                          {onDeleteRow ? (
+                            <button
+                              type="button"
+                              className="danger-btn table-inline-btn"
+                              onClick={() => rowId && onDeleteRow(rowId, row)}
+                              disabled={!rowId || (deleteBusy && deletingId === rowId)}
+                            >
+                              {deleteBusy && deletingId === rowId ? "删除中..." : "删除"}
+                            </button>
+                          ) : null}
+                        </div>
+                      </td>
+                    ) : null}
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-      ) : null}
+      ) : (
+        <p className="placeholder">当前筛选条件下暂无历史估值记录。</p>
+      )}
     </div>
   );
 }

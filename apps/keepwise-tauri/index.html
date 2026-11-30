@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
@@ -7,7 +7,30 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <title>Tauri + React + Typescript</title>
+    <title>KeepWise</title>
+    <script>
+      (function () {
+        try {
+          var raw = window.localStorage.getItem("keepwise.desktop.app-settings.v1");
+          var parsed = raw ? JSON.parse(raw) : null;
+          var mode = parsed && parsed.themeMode;
+          var palette = parsed && parsed.themePalette;
+          var validPalette = palette === "warm" || palette === "cobalt" || palette === "emerald" ? palette : "emerald";
+          var theme =
+            mode === "dark" || mode === "light"
+              ? mode
+              : mode === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.setAttribute("data-palette", validPalette);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {
+          document.documentElement.setAttribute("data-theme", "light");
+          document.documentElement.setAttribute("data-palette", "emerald");
+        }
+      })();
+    </script>
   </head>
 
   <body>

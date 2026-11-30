@@ -15,7 +15,9 @@ use uuid::Uuid;
 
 use crate::imports::resolve_review_threshold;
 use crate::ledger_db::resolve_ledger_db_path;
-use crate::rules_store::ensure_app_rules_dir_seeded;
+use crate::rules_store::{
+    load_category_rules_from_db, load_merchant_map_from_db, load_whitelist_names_from_db,
+};
 
 const DEFAULT_SOURCE_TYPE: &str = "cmb_bank_pdf";
 const DEFAULT_REVIEW_THRESHOLD: f64 = 0.70;
@@ -101,6 +103,7 @@ const DEBIT_PAYMENT_SUMMARIES: &[&str] =
 const QUICKPAY_PERSON_DETECTION_SUMMARIES: &[&str] = &["快捷支付", "银联快捷支付"];
 const BANK_TRANSFER_OUT_SUMMARIES: &[&str] = &["转账汇款", "行内转账转出"];
 const WECHAT_TRANSFER_PREFIXES: &[&str] = &["微信转账", "微信红包"];
+#[cfg(test)]
 const DEFAULT_PERSONAL_TRANSFER_WHITELIST: &[&str] = &["徐凯"];
 
 #[derive(Debug, Deserialize)]
@@ -155,6 +158,7 @@ struct ClassifiedPdfRow {
 
 #[derive(Debug, Clone)]
 struct CategoryRule {
+    #[allow(dead_code)]
     priority: i64,
     match_type: String,
     pattern: String,

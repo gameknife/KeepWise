@@ -62,6 +62,9 @@ class RootErrorBoundary extends React.Component<React.PropsWithChildren, RootErr
 const userAgent = navigator.userAgent;
 if (/Android/i.test(userAgent)) {
   document.documentElement.classList.add("platform-android");
+  if ("__TAURI_INTERNALS__" in window) {
+    document.documentElement.classList.add("platform-android-webview");
+  }
 }
 if (/iPhone|iPad|iPod/i.test(userAgent)) {
   document.documentElement.classList.add("platform-ios");

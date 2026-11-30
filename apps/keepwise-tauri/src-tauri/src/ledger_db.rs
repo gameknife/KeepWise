@@ -1,11 +1,11 @@
+use crate::portable::resolve_runtime_paths;
+use crate::rules_store::ensure_rules_seeded_in_db;
 use rusqlite::Connection;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
-const DEFAULT_LEDGER_DB_RELATIVE_PATH: &str = "ledger/keepwise.db";
-const EMBEDDED_DEMO_DB_BYTES: &[u8] = include_bytes!("../assets/demo.db");
 const ADMIN_RESET_CONFIRM_PHRASE: &str = "RESET KEEPWISE";
 const TRANSACTION_IMPORT_SOURCE_TYPES: &[&str] = &["cmb_eml", "cmb_bank_pdf"];
 const ADMIN_TRANSACTION_RESET_SCOPES: &[&str] = &[
@@ -56,17 +56,29 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0007_add_account_notes.sql",
         include_str!("../../../../db/migrations/0007_add_account_notes.sql"),
     ),
+    (
+        "0008_unified_rules.sql",
+        include_str!("../../../../db/migrations/0008_unified_rules.sql"),
+    ),
 ];
 
 #[derive(Debug, Serialize)]
 pub struct LedgerDbStatus {
     pub db_path: String,
+    pub portable_mode: bool,
     pub exists: bool,
     pub migration_files: Vec<String>,
     pub applied_versions: Vec<String>,
     pub pending_versions: Vec<String>,
     pub schema_migrations_table_exists: bool,
     pub ready: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LedgerDbExportResult {
+    pub source_db_path: String,
+    pub target_db_path: String,
+    pub copied_bytes: u64,
 }
 
 #[derive(Debug, Serialize)]
@@ -89,23 +101,9 @@ pub struct LedgerDbImportRepoRuntimeResult {
 }
 
 #[derive(Debug, Serialize)]
-pub struct LedgerAdminDbStatsSummary {
-    pub table_count: usize,
-    pub total_rows: i64,
-}
-
-#[derive(Debug, Serialize)]
 pub struct LedgerAdminDbTableCountRow {
     pub table: String,
     pub row_count: i64,
-}
-
-#[derive(Debug, Serialize)]
-pub struct LedgerAdminDbStatsResult {
-    pub db_path: String,
-    pub confirm_phrase: String,
-    pub summary: LedgerAdminDbStatsSummary,
-    pub rows: Vec<LedgerAdminDbTableCountRow>,
 }
 
 #[derive(Debug, Serialize)]
@@ -149,39 +147,22 @@ pub struct LedgerAdminResetRequest {
 }
 
 pub(crate) fn resolve_ledger_db_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let base = app
-        .path()
-        .app_local_data_dir()
-        .map_err(|e| format!("无法解析 app_local_data_dir: {e}"))?;
-    let db_path = base.join(DEFAULT_LEDGER_DB_RELATIVE_PATH);
-    bootstrap_demo_db_if_missing(&db_path)?;
-    Ok(db_path)
+    let paths = resolve_runtime_paths(app)?;
+    ensure_ledger_db_ready(&paths.db_path, paths.legacy_rules_dir.as_deref())?;
+    Ok(paths.db_path)
 }
 
-fn bootstrap_demo_db_if_missing(db_path: &Path) -> Result<(), String> {
-    if db_path.exists() {
+fn ensure_ledger_db_ready(db_path: &Path, legacy_rules_dir: Option<&Path>) -> Result<(), String> {
+    if !db_path.exists() {
+        apply_embedded_migrations(db_path)?;
+        ensure_rules_seeded_in_db(db_path, legacy_rules_dir)?;
         return Ok(());
     }
-    if EMBEDDED_DEMO_DB_BYTES.is_empty() {
-        return Err("内置 demo.db 为空，无法初始化演示库".to_string());
+    let status = inspect_status_at_path(db_path, false)?;
+    if !status.ready {
+        apply_embedded_migrations(db_path)?;
     }
-    if let Some(parent) = db_path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("创建 ledger 目录失败: {e}"))?;
-    }
-
-    let tmp_path = db_path.with_extension("db.bootstrap.tmp");
-    std::fs::write(&tmp_path, EMBEDDED_DEMO_DB_BYTES)
-        .map_err(|e| format!("写入内置演示数据库失败: {e}"))?;
-    match std::fs::rename(&tmp_path, db_path) {
-        Ok(_) => {}
-        Err(e) => {
-            let _ = std::fs::remove_file(&tmp_path);
-            if !db_path.exists() {
-                return Err(format!("落地演示数据库失败: {e}"));
-            }
-        }
-    }
-    apply_embedded_migrations(db_path)?;
+    ensure_rules_seeded_in_db(db_path, legacy_rules_dir)?;
     Ok(())
 }
 
@@ -273,42 +254,6 @@ fn list_non_system_tables(conn: &Connection) -> Result<HashSet<String>, String> 
 
 fn quote_ident(name: &str) -> String {
     format!("\"{}\"", name.replace('"', "\"\""))
-}
-
-fn query_admin_db_stats_at_path(db_path: &Path) -> Result<LedgerAdminDbStatsResult, String> {
-    if !db_path.exists() {
-        return Err(format!("数据库不存在: {}", db_path.to_string_lossy()));
-    }
-
-    let conn = Connection::open(db_path).map_err(|e| format!("打开数据库失败: {e}"))?;
-    let existing = list_non_system_tables(&conn)?;
-
-    let mut rows = Vec::new();
-    let mut total_rows = 0_i64;
-    for table in ADMIN_DATA_TABLES {
-        if !existing.contains(*table) {
-            continue;
-        }
-        let sql = format!("SELECT COUNT(*) FROM {}", quote_ident(table));
-        let row_count = conn
-            .query_row(&sql, [], |row| row.get::<_, i64>(0))
-            .map_err(|e| format!("统计表 {table} 行数失败: {e}"))?;
-        total_rows += row_count;
-        rows.push(LedgerAdminDbTableCountRow {
-            table: (*table).to_string(),
-            row_count,
-        });
-    }
-
-    Ok(LedgerAdminDbStatsResult {
-        db_path: db_path.to_string_lossy().to_string(),
-        confirm_phrase: ADMIN_RESET_CONFIRM_PHRASE.to_string(),
-        summary: LedgerAdminDbStatsSummary {
-            table_count: rows.len(),
-            total_rows,
-        },
-        rows,
-    })
 }
 
 fn table_exists(conn: &Connection, table: &str) -> Result<bool, String> {
@@ -527,7 +472,7 @@ fn reset_admin_transaction_data_at_path(
     })
 }
 
-fn inspect_status_at_path(db_path: &Path) -> Result<LedgerDbStatus, String> {
+fn inspect_status_at_path(db_path: &Path, portable_mode: bool) -> Result<LedgerDbStatus, String> {
     let migration_files = MIGRATIONS
         .iter()
         .map(|(v, _)| (*v).to_string())
@@ -536,6 +481,7 @@ fn inspect_status_at_path(db_path: &Path) -> Result<LedgerDbStatus, String> {
     if !exists {
         return Ok(LedgerDbStatus {
             db_path: db_path.to_string_lossy().to_string(),
+            portable_mode,
             exists: false,
             migration_files: migration_files.clone(),
             applied_versions: Vec::new(),
@@ -563,6 +509,7 @@ fn inspect_status_at_path(db_path: &Path) -> Result<LedgerDbStatus, String> {
 
     Ok(LedgerDbStatus {
         db_path: db_path.to_string_lossy().to_string(),
+        portable_mode,
         exists: true,
         migration_files,
         applied_versions,
@@ -572,7 +519,7 @@ fn inspect_status_at_path(db_path: &Path) -> Result<LedgerDbStatus, String> {
     })
 }
 
-fn apply_embedded_migrations(db_path: &Path) -> Result<LedgerDbMigrateResult, String> {
+pub(crate) fn apply_embedded_migrations(db_path: &Path) -> Result<LedgerDbMigrateResult, String> {
     let created = !db_path.exists();
     if let Some(parent) = db_path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("创建数据库目录失败: {e}"))?;
@@ -629,14 +576,35 @@ fn apply_embedded_migrations(db_path: &Path) -> Result<LedgerDbMigrateResult, St
 
 #[tauri::command]
 pub fn ledger_db_status(app: AppHandle) -> Result<LedgerDbStatus, String> {
-    let db_path = resolve_ledger_db_path(&app)?;
-    inspect_status_at_path(&db_path)
+    let paths = resolve_runtime_paths(&app)?;
+    ensure_ledger_db_ready(&paths.db_path, paths.legacy_rules_dir.as_deref())?;
+    inspect_status_at_path(&paths.db_path, paths.portable_mode)
 }
 
 #[tauri::command]
-pub fn ledger_db_migrate(app: AppHandle) -> Result<LedgerDbMigrateResult, String> {
-    let db_path = resolve_ledger_db_path(&app)?;
-    apply_embedded_migrations(&db_path)
+pub fn ledger_db_export_to_path(
+    app: AppHandle,
+    target_path: String,
+) -> Result<LedgerDbExportResult, String> {
+    let target_text = target_path.trim();
+    if target_text.is_empty() {
+        return Err("target_path 必填".to_string());
+    }
+    let source_db_path = resolve_ledger_db_path(&app)?;
+    if let Ok(conn) = Connection::open(&source_db_path) {
+        let _ = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
+    }
+    let target = Path::new(target_text);
+    if let Some(parent) = target.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent).map_err(|e| format!("创建导出目录失败: {e}"))?;
+    }
+    let copied_bytes = std::fs::copy(&source_db_path, target)
+        .map_err(|e| format!("备份数据库文件失败: {e}"))?;
+    Ok(LedgerDbExportResult {
+        source_db_path: source_db_path.to_string_lossy().to_string(),
+        target_db_path: target.to_string_lossy().to_string(),
+        copied_bytes,
+    })
 }
 
 #[tauri::command]
@@ -649,12 +617,6 @@ pub fn ledger_db_import_from_path(
         return Err("source_path 必填".to_string());
     }
     import_db_file_to_app(&app, Path::new(source_text))
-}
-
-#[tauri::command]
-pub fn ledger_db_admin_stats(app: AppHandle) -> Result<LedgerAdminDbStatsResult, String> {
-    let db_path = resolve_ledger_db_path(&app)?;
-    query_admin_db_stats_at_path(&db_path)
 }
 
 #[tauri::command]
@@ -688,7 +650,7 @@ mod tests {
         let second = apply_embedded_migrations(&db_path).unwrap();
         assert_eq!(first.applied_total, MIGRATIONS.len());
         assert!(second.applied_now.is_empty());
-        let status = inspect_status_at_path(&db_path).unwrap();
+        let status = inspect_status_at_path(&db_path, false).unwrap();
         assert!(status.ready);
         assert!(status.pending_versions.is_empty());
         let serialized = serde_json::to_value(status).unwrap();

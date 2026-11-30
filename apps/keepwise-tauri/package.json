@@ -14,21 +14,9 @@
     "test:boundaries": "bash scripts/validate_frontend_boundaries.sh",
     "test:frontend": "vitest run",
     "tauri:dev": "tauri dev",
-    "tauri:dev:mobile-preview": "VITE_FORCE_MOBILE=1 tauri dev --config src-tauri/tauri.mobile-preview.conf.json",
     "tauri:build": "tauri build",
-    "tauri:build:debug": "tauri build --debug",
-    "tauri:build:mac": "tauri build --bundles app,dmg",
-    "tauri:ios:init": "tauri ios init",
-    "tauri:ios:dev": "tauri ios dev",
-    "tauri:ios:dev:ipad": "bash scripts/run_keepwise_ios_device_dev.sh",
-    "tauri:android:init": "tauri android init",
-    "tauri:android:dev": "tauri android dev",
-    "tauri:android:run": "tauri android run",
-    "tauri:android:signing:setup": "bash scripts/setup_keepwise_android_release_signing.sh",
-    "tauri:android:run:release": "bash scripts/setup_keepwise_android_release_signing.sh && tauri android run --release",
-    "tauri:android:build:internal": "bash scripts/setup_keepwise_android_release_signing.sh && tauri android build --target aarch64 --apk --aab",
-    "desktop:release:check": "bash scripts/validate_tauri_desktop_release_check.sh",
-    "desktop:release:prepare": "bash scripts/prepare_keepwise_desktop_release.sh"
+    "tauri:build:portable": "bash scripts/build_keepwise_portable.sh",
+    "desktop:release:check": "bash scripts/validate_tauri_desktop_release_check.sh"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

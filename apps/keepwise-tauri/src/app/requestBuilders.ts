@@ -4,7 +4,6 @@ import {
   type InvestmentCurveQueryRequest,
   type InvestmentReturnQueryRequest,
   type InvestmentReturnsQueryRequest,
-  type MetaAccountsQueryRequest,
   type MonthlyBudgetItemUpsertRequest,
   type QueryAccountCatalogRequest,
   type QueryAssetValuationsRequest,
@@ -73,10 +72,6 @@ export function buildInvestmentReturnsRequest(invCurveQuery: {
   if (from) req.from = from;
   if (to) req.to = to;
   return req;
-}
-
-export function buildMetaAccountsRequest(metaAccountsQuery: { kind?: MetaAccountsQueryRequest["kind"] }): MetaAccountsQueryRequest {
-  return { kind: metaAccountsQuery.kind ?? "all" };
 }
 
 export function buildWealthOverviewRequest(

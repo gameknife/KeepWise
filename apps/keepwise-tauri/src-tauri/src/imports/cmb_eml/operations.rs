@@ -1,5 +1,20 @@
 use super::*;
 
+pub(super) fn cmb_eml_preview_from_db(
+    source_path: &Path,
+    review_threshold: f64,
+    db_path: &Path,
+) -> Result<Value, String> {
+    let (_classified, summary) =
+        parse_and_classify_emls_from_db(source_path, review_threshold, db_path)?;
+    Ok(json!({
+        "source_path": source_path.to_string_lossy().to_string(),
+        "review_threshold": review_threshold,
+        "summary": preview_summary_to_json(&summary),
+    }))
+}
+
+#[cfg(test)]
 pub(super) fn cmb_eml_preview_at_path_with_rules_dir(
     source_path: &Path,
     review_threshold: f64,
@@ -14,6 +29,18 @@ pub(super) fn cmb_eml_preview_at_path_with_rules_dir(
     }))
 }
 
+pub(super) fn cmb_eml_import_at_db_path_using_db_rules(
+    db_path: &Path,
+    source_path: &Path,
+    review_threshold: f64,
+    source_type: &str,
+) -> Result<Value, String> {
+    let (classified, summary) =
+        parse_and_classify_emls_from_db(source_path, review_threshold, db_path)?;
+    cmb_eml_persist_classified(db_path, source_path, review_threshold, source_type, classified, summary)
+}
+
+#[cfg(test)]
 pub(super) fn cmb_eml_import_at_db_path(
     db_path: &Path,
     source_path: &Path,
@@ -23,6 +50,17 @@ pub(super) fn cmb_eml_import_at_db_path(
 ) -> Result<Value, String> {
     let (classified, summary) =
         parse_and_classify_emls_with_rules_dir(source_path, review_threshold, rules_dir)?;
+    cmb_eml_persist_classified(db_path, source_path, review_threshold, source_type, classified, summary)
+}
+
+fn cmb_eml_persist_classified(
+    db_path: &Path,
+    source_path: &Path,
+    review_threshold: f64,
+    source_type: &str,
+    classified: Vec<ClassifiedTransaction>,
+    summary: PreviewSummary,
+) -> Result<Value, String> {
 
     let conn = Connection::open(db_path).map_err(|e| format!("打开数据库失败: {e}"))?;
     conn.execute_batch("PRAGMA foreign_keys = ON;")

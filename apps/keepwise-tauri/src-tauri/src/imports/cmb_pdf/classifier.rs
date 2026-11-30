@@ -90,6 +90,7 @@ pub(super) fn mortgage_fixed_profiles(
     out
 }
 
+#[cfg(test)]
 pub(super) fn load_merchant_map(path: &Path) -> HashMap<String, (String, f64)> {
     let mut out = HashMap::new();
     let Ok(mut rdr) = csv::Reader::from_path(path) else {
@@ -117,6 +118,7 @@ pub(super) fn load_merchant_map(path: &Path) -> HashMap<String, (String, f64)> {
     out
 }
 
+#[cfg(test)]
 pub(super) fn load_category_rules(path: &Path) -> Vec<CategoryRule> {
     let mut out = Vec::new();
     let Ok(mut rdr) = csv::Reader::from_path(path) else {
@@ -156,6 +158,7 @@ pub(super) fn load_category_rules(path: &Path) -> Vec<CategoryRule> {
     out
 }
 
+#[cfg(test)]
 pub(super) fn boolish_text(s: &str) -> bool {
     matches!(
         s.trim().to_lowercase().as_str(),
@@ -163,6 +166,7 @@ pub(super) fn boolish_text(s: &str) -> bool {
     )
 }
 
+#[cfg(test)]
 pub(super) fn load_bank_transfer_whitelist_names(path: &Path) -> HashSet<String> {
     let mut names = HashSet::new();
     if let Ok(mut rdr) = csv::Reader::from_path(path) {

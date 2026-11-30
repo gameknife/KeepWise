@@ -88,7 +88,7 @@ export function SalaryIncomeOverviewPreview({
           <div className="sparkline-title">月度总收入</div>
           <LineAreaChart
             points={incomeChartPoints}
-            color="#88d8aa"
+            color="#10b981"
             height={220}
             preferZeroBaseline
             maxXTicks={12}

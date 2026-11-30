@@ -11,11 +11,6 @@ const MANUAL_TX_EXCLUDE_REASON_PREFIX: &str = "[manual_tx_exclude]";
 const SUPPORTED_ASSET_CLASSES: &[&str] = &["cash", "real_estate", "liability"];
 
 #[derive(Debug, Deserialize)]
-pub struct MetaAccountsQueryRequest {
-    pub kind: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
 pub struct TransactionsQueryRequest {
     pub limit: Option<u32>,
     pub month_key: Option<String>,
@@ -80,124 +75,6 @@ fn min_non_empty_date(values: &[Option<String>]) -> Option<String> {
 
 fn max_non_empty_date(values: &[Option<String>]) -> Option<String> {
     values.iter().flatten().max().cloned()
-}
-
-pub fn meta_accounts_query_at_db_path(
-    db_path: &Path,
-    req: MetaAccountsQueryRequest,
-) -> Result<Value, String> {
-    let kind = parse_optional_text(req.kind).to_lowercase();
-    let kind = if kind.is_empty() {
-        "all".to_string()
-    } else {
-        kind
-    };
-    if !["all", "investment", "cash", "real_estate", "liability"].contains(&kind.as_str()) {
-        return Err("kind 仅支持 all/investment/cash/real_estate/liability".to_string());
-    }
-
-    let conn = Connection::open(db_path).map_err(|e| format!("打开数据库失败: {e}"))?;
-
-    let mut inv_stmt = conn
-        .prepare(
-            r#"
-            SELECT
-                r.account_id,
-                COALESCE(a.name, r.account_id) AS account_name,
-                COUNT(*) AS record_count,
-                MIN(r.snapshot_date) AS first_snapshot_date,
-                MAX(r.snapshot_date) AS latest_snapshot_date
-            FROM investment_records r
-            LEFT JOIN accounts a ON a.id = r.account_id
-            GROUP BY r.account_id
-            ORDER BY latest_snapshot_date DESC, account_name
-            "#,
-        )
-        .map_err(|e| format!("查询投资账户失败: {e}"))?;
-    let inv_iter = inv_stmt
-        .query_map([], |row| {
-            Ok(json!({
-                "account_id": row.get::<_, String>(0)?,
-                "account_name": row.get::<_, String>(1)?,
-                "record_count": row.get::<_, i64>(2)?,
-                "first_snapshot_date": row.get::<_, String>(3)?,
-                "latest_snapshot_date": row.get::<_, String>(4)?,
-            }))
-        })
-        .map_err(|e| format!("查询投资账户失败: {e}"))?;
-    let mut investment_items = Vec::<Value>::new();
-    for row in inv_iter {
-        investment_items.push(row.map_err(|e| format!("读取投资账户失败: {e}"))?);
-    }
-
-    let mut asset_stmt = conn
-        .prepare(
-            r#"
-            SELECT
-                v.account_id,
-                v.account_name,
-                v.asset_class,
-                COUNT(*) AS record_count,
-                MIN(v.snapshot_date) AS first_snapshot_date,
-                MAX(v.snapshot_date) AS latest_snapshot_date
-            FROM account_valuations v
-            GROUP BY v.account_id, v.asset_class
-            ORDER BY latest_snapshot_date DESC, v.account_name
-            "#,
-        )
-        .map_err(|e| format!("查询资产账户失败: {e}"))?;
-    let asset_iter = asset_stmt
-        .query_map([], |row| {
-            Ok(json!({
-                "account_id": row.get::<_, String>(0)?,
-                "account_name": row.get::<_, String>(1)?,
-                "asset_class": row.get::<_, String>(2)?,
-                "record_count": row.get::<_, i64>(3)?,
-                "first_snapshot_date": row.get::<_, String>(4)?,
-                "latest_snapshot_date": row.get::<_, String>(5)?,
-            }))
-        })
-        .map_err(|e| format!("查询资产账户失败: {e}"))?;
-    let mut cash_items = Vec::<Value>::new();
-    let mut real_estate_items = Vec::<Value>::new();
-    let mut liability_items = Vec::<Value>::new();
-    for row in asset_iter {
-        let item = row.map_err(|e| format!("读取资产账户失败: {e}"))?;
-        match item
-            .get("asset_class")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-        {
-            "cash" => cash_items.push(item),
-            "real_estate" => real_estate_items.push(item),
-            "liability" => liability_items.push(item),
-            _ => {}
-        }
-    }
-
-    let accounts = match kind.as_str() {
-        "investment" => investment_items.clone(),
-        "cash" => cash_items.clone(),
-        "real_estate" => real_estate_items.clone(),
-        "liability" => liability_items.clone(),
-        _ => {
-            let mut out = Vec::new();
-            out.extend(investment_items.clone());
-            out.extend(cash_items.clone());
-            out.extend(real_estate_items.clone());
-            out.extend(liability_items.clone());
-            out
-        }
-    };
-
-    Ok(json!({
-        "kind": kind,
-        "accounts": accounts,
-        "investment_accounts": investment_items,
-        "cash_accounts": cash_items,
-        "real_estate_accounts": real_estate_items,
-        "liability_accounts": liability_items,
-    }))
 }
 
 pub fn query_asset_valuations_at_db_path(
@@ -792,12 +669,6 @@ pub fn query_import_jobs_at_db_path(
         },
         "rows": rows,
     }))
-}
-
-#[tauri::command]
-pub fn meta_accounts_query(app: AppHandle, req: MetaAccountsQueryRequest) -> Result<Value, String> {
-    let db_path = resolve_ledger_db_path(&app)?;
-    meta_accounts_query_at_db_path(&db_path, req)
 }
 
 #[tauri::command]

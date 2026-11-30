@@ -3,10 +3,7 @@ import { startTransition, useState } from "react";
 import {
   queryAssetValuations,
   queryInvestments,
-  queryMetaAccounts,
   queryTransactions,
-  type MetaAccountsPayload,
-  type MetaAccountsQueryRequest,
   type QueryAssetValuationsPayload,
   type QueryAssetValuationsRequest,
   type QueryInvestmentsPayload,
@@ -17,16 +14,11 @@ import {
 import {
   buildAssetValuationsQueryRequest,
   buildInvestmentsListQueryRequest,
-  buildMetaAccountsRequest,
   buildTransactionsQueryRequest,
   toErrorMessage,
 } from "../../app/requestBuilders";
 
 export function useRecordsController() {
-  const [metaBusy, setMetaBusy] = useState(false);
-  const [metaError, setMetaError] = useState("");
-  const [metaResult, setMetaResult] = useState<MetaAccountsPayload | null>(null);
-  const [metaQuery, setMetaQuery] = useState<MetaAccountsQueryRequest>({ kind: "all" });
   const [transactionsBusy, setTransactionsBusy] = useState(false);
   const [transactionsError, setTransactionsError] = useState("");
   const [transactionsResult, setTransactionsResult] = useState<QueryTransactionsPayload | null>(null);
@@ -37,27 +29,14 @@ export function useRecordsController() {
   const [investmentsError, setInvestmentsError] = useState("");
   const [investmentsResult, setInvestmentsResult] = useState<QueryInvestmentsPayload | null>(null);
   const [investmentsQuery, setInvestmentsQuery] = useState<QueryInvestmentsRequest>({
-    limit: 30, from: "", to: "", source_type: "", account_id: "",
+    limit: 50, from: "", to: "", source_type: "", account_id: "",
   });
   const [assetsBusy, setAssetsBusy] = useState(false);
   const [assetsError, setAssetsError] = useState("");
   const [assetsResult, setAssetsResult] = useState<QueryAssetValuationsPayload | null>(null);
   const [assetsQuery, setAssetsQuery] = useState<QueryAssetValuationsRequest>({
-    limit: 30, from: "", to: "", asset_class: "", account_id: "",
+    limit: 50, from: "", to: "", asset_class: "", account_id: "",
   });
-
-  async function refreshMeta() {
-    setMetaBusy(true);
-    setMetaError("");
-    try {
-      const payload = await queryMetaAccounts(buildMetaAccountsRequest(metaQuery));
-      startTransition(() => setMetaResult(payload));
-    } catch (err) {
-      setMetaError(toErrorMessage(err));
-    } finally {
-      setMetaBusy(false);
-    }
-  }
 
   async function refreshTransactions() {
     setTransactionsBusy(true);
@@ -99,7 +78,6 @@ export function useRecordsController() {
   }
 
   return {
-    metaBusy, metaError, metaResult, metaQuery, setMetaQuery, refreshMeta,
     transactionsBusy, transactionsError, transactionsResult, transactionsQuery, setTransactionsQuery, refreshTransactions,
     investmentsBusy, investmentsError, investmentsResult, investmentsQuery, setInvestmentsQuery, refreshInvestments,
     assetsBusy, assetsError, assetsResult, assetsQuery, setAssetsQuery, refreshAssets,

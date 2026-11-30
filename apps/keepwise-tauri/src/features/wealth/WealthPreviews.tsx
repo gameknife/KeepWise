@@ -84,11 +84,11 @@ function WealthStackedTrendChart({
   const width = measuredWidth;
   const effectiveHeight = width > 560 ? height : Math.max(180, Math.round(height * 0.7));
   const layers = [
-    { key: "cash", label: "现金", color: "#6fb4ff", visible: visibility.cash },
-    { key: "realEstate", label: "不动产", color: "#9b84ff", visible: visibility.realEstate },
-    { key: "investment", label: "投资", color: "#eab35f", visible: visibility.investment },
+    { key: "cash", label: "现金", color: "var(--chart-cash)", visible: visibility.cash },
+    { key: "realEstate", label: "不动产", color: "var(--chart-re)", visible: visibility.realEstate },
+    { key: "investment", label: "投资", color: "var(--chart-inv)", visible: visibility.investment },
   ] as const;
-  const debtColor = "#ff8c7a";
+  const debtColor = "var(--chart-debt)";
   const debtPatternId = "wealth-debt-stripe-pattern";
 
   const enriched = points.map((p) => {
@@ -257,9 +257,21 @@ function WealthStackedTrendChart({
             patternUnits="userSpaceOnUse"
             patternTransform="rotate(45)"
           >
-            <rect width="8" height="8" fill="rgba(255,140,122,0.08)" />
-            <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,140,122,0.82)" strokeWidth="2" />
+            <rect width="8" height="8" fill="rgba(244,63,94,0.08)" />
+            <line x1="0" y1="0" x2="0" y2="8" stroke="var(--chart-debt)" strokeOpacity="0.65" strokeWidth="2" />
           </pattern>
+          <linearGradient id="wealthAreaCash" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--chart-cash)" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="var(--chart-cash)" stopOpacity="0.06" />
+          </linearGradient>
+          <linearGradient id="wealthAreaRe" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--chart-re)" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="var(--chart-re)" stopOpacity="0.05" />
+          </linearGradient>
+          <linearGradient id="wealthAreaInv" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--chart-inv)" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="var(--chart-inv)" stopOpacity="0.05" />
+          </linearGradient>
         </defs>
 
         {yTickMeta.map((tick, idx) => {
@@ -302,15 +314,15 @@ function WealthStackedTrendChart({
           </g>
         ) : null}
 
-        {visibility.cash ? <path d={buildAreaPath(cashTopVals, cashBottomVals)} fill="rgba(111,180,255,0.24)" /> : null}
-        {visibility.realEstate ? <path d={buildAreaPath(reTopVals, reBottomVals)} fill="rgba(155,132,255,0.22)" /> : null}
-        {visibility.investment ? <path d={buildAreaPath(invTopVals, invBottomVals)} fill="rgba(234,179,95,0.20)" /> : null}
+        {visibility.cash ? <path d={buildAreaPath(cashTopVals, cashBottomVals)} fill="url(#wealthAreaCash)" /> : null}
+        {visibility.realEstate ? <path d={buildAreaPath(reTopVals, reBottomVals)} fill="url(#wealthAreaRe)" /> : null}
+        {visibility.investment ? <path d={buildAreaPath(invTopVals, invBottomVals)} fill="url(#wealthAreaInv)" /> : null}
         {visibility.liability ? <path d={buildAreaPath(debtTopVals, debtBottomVals)} fill={`url(#${debtPatternId})`} /> : null}
 
         <line x1={margin.left} x2={margin.left + innerW} y1={zeroY} y2={zeroY} className="stacked-axis-zero" />
-        {visibility.cash ? <path d={buildLinePath(cashTopVals)} fill="none" stroke="#6fb4ff" strokeWidth="1.2" /> : null}
-        {visibility.realEstate ? <path d={buildLinePath(reTopVals)} fill="none" stroke="#9b84ff" strokeWidth="1.2" /> : null}
-        {visibility.investment ? <path d={buildLinePath(invTopVals)} fill="none" stroke="#eab35f" strokeWidth="1.2" /> : null}
+        {visibility.cash ? <path d={buildLinePath(cashTopVals)} fill="none" stroke="var(--chart-cash)" strokeWidth="1.5" /> : null}
+        {visibility.realEstate ? <path d={buildLinePath(reTopVals)} fill="none" stroke="var(--chart-re)" strokeWidth="1.5" /> : null}
+        {visibility.investment ? <path d={buildLinePath(invTopVals)} fill="none" stroke="var(--chart-inv)" strokeWidth="1.5" /> : null}
         {visibility.liability ? (
           <path d={buildLinePath(debtBottomVals)} fill="none" stroke={debtColor} strokeWidth="1.2" strokeDasharray="6 4" />
         ) : null}
@@ -370,7 +382,7 @@ function WealthStackedTrendChart({
           {visibility.cash ? (
             <div className="stacked-wealth-tooltip-row">
               <span className="stacked-wealth-tooltip-row-label">
-                <span className="stacked-wealth-tooltip-swatch" style={{ backgroundColor: "#6fb4ff" }} />
+                <span className="stacked-wealth-tooltip-swatch" style={{ backgroundColor: "var(--chart-cash)" }} />
                 现金
               </span>
               <span className="stacked-wealth-tooltip-row-value">{formatCentsShort(activePoint.cash)}</span>
@@ -379,7 +391,7 @@ function WealthStackedTrendChart({
           {visibility.realEstate ? (
             <div className="stacked-wealth-tooltip-row">
               <span className="stacked-wealth-tooltip-row-label">
-                <span className="stacked-wealth-tooltip-swatch" style={{ backgroundColor: "#9b84ff" }} />
+                <span className="stacked-wealth-tooltip-swatch" style={{ backgroundColor: "var(--chart-re)" }} />
                 不动产
               </span>
               <span className="stacked-wealth-tooltip-row-value">{formatCentsShort(activePoint.realEstate)}</span>
@@ -388,7 +400,7 @@ function WealthStackedTrendChart({
           {visibility.investment ? (
             <div className="stacked-wealth-tooltip-row">
               <span className="stacked-wealth-tooltip-row-label">
-                <span className="stacked-wealth-tooltip-swatch" style={{ backgroundColor: "#eab35f" }} />
+                <span className="stacked-wealth-tooltip-swatch" style={{ backgroundColor: "var(--chart-inv)" }} />
                 投资
               </span>
               <span className="stacked-wealth-tooltip-row-value">{formatCentsShort(activePoint.investment)}</span>
@@ -449,12 +461,10 @@ function WealthSankeyDiagram({
   overviewData,
   visibility,
   isAmountPrivacyMasked,
-  isMobileMode = false,
 }: {
   overviewData: unknown;
   visibility: WealthVisibility;
   isAmountPrivacyMasked: () => boolean;
-  isMobileMode?: boolean;
 }) {
   if (!isRecord(overviewData)) return null;
   const summary = readPath(overviewData, "summary");
@@ -480,14 +490,14 @@ function WealthSankeyDiagram({
   const netTotal = grossTotal - liabilityTotal;
 
   const categories = [
-    { key: "cash", label: "现金", color: "#6fb4ff", total: cashTotal },
-    { key: "real_estate", label: "不动产", color: "#9b84ff", total: realEstateTotal },
-    { key: "investment", label: "投资", color: "#eab35f", total: investmentTotal },
+    { key: "cash", label: "现金", color: "var(--chart-cash)", total: cashTotal },
+    { key: "real_estate", label: "不动产", color: "var(--chart-re)", total: realEstateTotal },
+    { key: "investment", label: "投资", color: "var(--chart-inv)", total: investmentTotal },
   ].filter((item) => item.total > 0);
   const hasAnyPositiveSelected = visibility.investment || visibility.cash || visibility.realEstate;
   const hasChartData = !(categories.length === 0 && liabilityTotal <= 0 && grossTotal <= 0);
   const width = 980;
-  const height = isMobileMode ? 720 : 420;
+  const height = 420;
 
   const debtFlowValue = Math.min(liabilityTotal, grossTotal);
   const netFlowValue = Math.max(0, grossTotal - debtFlowValue);
@@ -525,9 +535,9 @@ function WealthSankeyDiagram({
       value_cents: cat.total,
       role: "category" as const,
     })),
-    { id: "gross", name: "总资产", color: "#7b7fff", value_cents: grossTotal, role: "summary" },
-    ...(showNetNode ? [{ id: "net", name: "净资产", color: "#4bd19d", value_cents: netTotal, role: "summary" as const }] : []),
-    ...(showDebtNode ? [{ id: "debt", name: "负债", color: "#ff8c7a", value_cents: liabilityTotal, role: "summary" as const }] : []),
+    { id: "gross", name: "总资产", color: "var(--kw-accent)", value_cents: grossTotal, role: "summary" },
+    ...(showNetNode ? [{ id: "net", name: "净资产", color: "var(--chart-trend)", value_cents: netTotal, role: "summary" as const }] : []),
+    ...(showDebtNode ? [{ id: "debt", name: "负债", color: "var(--chart-debt)", value_cents: liabilityTotal, role: "summary" as const }] : []),
   ];
 
   const linkData: SankeyLinkDatum[] = [
@@ -542,7 +552,7 @@ function WealthSankeyDiagram({
           source: "总资产",
           target: "净资产",
           value: Math.max(1, netFlowValue),
-          color: "#4bd19d",
+          color: "var(--chart-trend)",
         }]
       : []),
     ...(showDebtNode
@@ -550,35 +560,33 @@ function WealthSankeyDiagram({
           source: "总资产",
           target: "负债",
           value: Math.max(1, debtFlowValue),
-          color: "#ff8c7a",
+          color: "var(--chart-debt)",
           dashed: true,
         }]
       : []),
   ];
 
-  const sankeyExtent = isMobileMode
-    ? [[254, 150], [764, 520]]
-    : [[162, 100], [836, 350]];
-  const nodeWidth = isMobileMode ? 16 : 14;
-  const nodePadding = isMobileMode ? 26 : 20;
-  const categoryCardBaseX = isMobileMode ? 28 : 28;
-  const categoryCardW = isMobileMode ? 170 : 110;
-  const categoryCardH = isMobileMode ? 82 : 48;
-  const summaryCenterCardW = isMobileMode ? 139 : 82;
-  const summaryCenterCardH = isMobileMode ? 84 : 48;
-  const summarySideCardW = isMobileMode ? 149 : 91;
-  const summarySideCardH = isMobileMode ? 80 : 46;
-  const summaryLabelOffsetX = isMobileMode ? 18 : 12;
-  const summaryLabelMinY = isMobileMode ? 126 : 96;
-  const categoryAccentW = isMobileMode ? 10 : 8;
-  const summaryAccentW = isMobileMode ? 10 : 7;
-  const categoryNameFontSize = isMobileMode ? 18 : 12.5;
-  const categoryRatioFontSize = isMobileMode ? 14 : 10;
-  const categoryValueFontSize = isMobileMode ? 15.5 : 11;
-  const summaryCenterTitleFontSize = isMobileMode ? 17 : 11;
-  const summaryCenterValueFontSize = isMobileMode ? 18 : 12;
-  const summarySideTitleFontSize = isMobileMode ? 16.5 : 11;
-  const summarySideValueFontSize = isMobileMode ? 17.5 : 11.5;
+  const sankeyExtent = [[162, 100], [836, 350]];
+  const nodeWidth = 14;
+  const nodePadding = 20;
+  const categoryCardBaseX = 28;
+  const categoryCardW = 110;
+  const categoryCardH = 48;
+  const summaryCenterCardW = 82;
+  const summaryCenterCardH = 48;
+  const summarySideCardW = 91;
+  const summarySideCardH = 46;
+  const summaryLabelOffsetX = 12;
+  const summaryLabelMinY = 96;
+  const categoryAccentW = 8;
+  const summaryAccentW = 7;
+  const categoryNameFontSize = 12.5;
+  const categoryRatioFontSize = 10;
+  const categoryValueFontSize = 11;
+  const summaryCenterTitleFontSize = 11;
+  const summaryCenterValueFontSize = 12;
+  const summarySideTitleFontSize = 11;
+  const summarySideValueFontSize = 11.5;
 
   const sankeyGraph = d3Sankey<any, any>()
     .nodeId((d: { name: string }) => d.name)
@@ -600,13 +608,16 @@ function WealthSankeyDiagram({
     <div className="wealth-sankey-panel">
       <div className="wealth-sankey-stage" role="img" aria-label="资产构成关系图：资产构成、总资产、净资产与负债关系">
         <svg viewBox={`0 0 ${width} ${height}`} className="wealth-sankey-svg" preserveAspectRatio="xMidYMid meet">
-          <defs>
-            <linearGradient id="kwWealthSankeyBg" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.03)" />
-              <stop offset="100%" stopColor="rgba(255,255,255,0.01)" />
-            </linearGradient>
-          </defs>
-          <rect x="0.5" y="0.5" width={width - 1} height={height - 1} rx="14" ry="14" fill="url(#kwWealthSankeyBg)" stroke="rgba(255,255,255,0.08)" />
+          <rect
+            x="0.5"
+            y="0.5"
+            width={width - 1}
+            height={height - 1}
+            rx="12"
+            ry="12"
+            fill="var(--bg-surface-subtle)"
+            stroke="var(--border-subtle)"
+          />
 
           {(sankeyGraph.links as any[]).map((link, idx) => {
             const path = pathGen(link);
@@ -616,8 +627,8 @@ function WealthSankeyDiagram({
                 <path
                   d={path}
                   fill="none"
-                  stroke={String(link.color ?? "#7cc3ff")}
-                  strokeOpacity={0.56}
+                  stroke={String(link.color ?? "#3b82f6")}
+                  strokeOpacity={0.45}
                   strokeLinecap="butt"
                   strokeWidth={Math.max(2, Number(link.width ?? 2))}
                   strokeDasharray={link.dashed ? "8 5" : undefined}
@@ -643,9 +654,9 @@ function WealthSankeyDiagram({
                 height={Math.max(8, Number(node.y1) - Number(node.y0))}
                 rx="0"
                 ry="0"
-                fill={String(node.color ?? "#7cc3ff")}
+                fill={String(node.color ?? "#3b82f6")}
                 opacity="0.92"
-                stroke="rgba(255,255,255,0.08)"
+                stroke="var(--bg-surface)"
               >
                 <title>{`${String(node.name)} | ${formatCentsCompactCny(nodeValueByName.get(String(node.name)) ?? 0, isAmountPrivacyMasked, { negative: String(node.name) === "负债" })}`}</title>
               </rect>
@@ -659,23 +670,23 @@ function WealthSankeyDiagram({
             const total = nodeValueByName.get(name) ?? 0;
             const ratio = grossTotal > 0 ? (total / grossTotal) * 100 : 0;
             const cardY = (Number(node.y0) + Number(node.y1)) / 2 - categoryCardH / 2;
-            const cardColor = String(node.color ?? "#7cc3ff");
+            const cardColor = String(node.color ?? "#3b82f6");
             return (
               <g key={`cat-card-${name}`}>
-                <rect x={categoryCardBaseX} y={cardY} width={categoryCardW} height={categoryCardH} rx="12" ry="12" fill="rgba(255,255,255,0.045)" stroke="rgba(255,255,255,0.08)" />
+                <rect x={categoryCardBaseX} y={cardY} width={categoryCardW} height={categoryCardH} rx="10" ry="10" fill="var(--bg-surface)" stroke="var(--border-subtle)" />
                 <rect x={categoryCardBaseX} y={cardY} width={categoryAccentW} height={categoryCardH} fill={cardColor} />
-                <text x={categoryCardBaseX + 18} y={cardY + categoryCardH * 0.38} fontSize={categoryNameFontSize} fontWeight="600" fill="#f3efe5">{name}</text>
+                <text x={categoryCardBaseX + 18} y={cardY + categoryCardH * 0.38} fontSize={categoryNameFontSize} fontWeight="600" fill="var(--text-primary)">{name}</text>
                 <text
                   x={categoryCardBaseX + categoryCardW - 16}
                   y={cardY + categoryCardH * 0.38}
                   fontSize={categoryRatioFontSize}
                   fontWeight="600"
-                  fill="rgba(243,239,229,0.7)"
+                  fill="var(--text-muted)"
                   textAnchor="end"
                 >
                   {ratio.toFixed(1)}%
                 </text>
-                <text x={categoryCardBaseX + 18} y={cardY + categoryCardH * 0.74} fontSize={categoryValueFontSize} fill="rgba(243,239,229,0.76)">
+                <text x={categoryCardBaseX + 18} y={cardY + categoryCardH * 0.74} fontSize={categoryValueFontSize} fill="var(--text-secondary)">
                   {formatCentsCompactCny(total, isAmountPrivacyMasked)}
                 </text>
               </g>
@@ -687,7 +698,7 @@ function WealthSankeyDiagram({
             if (String(node.role ?? "") !== "summary") return null;
             const x = Number(node.x1) + summaryLabelOffsetX;
             const amount = nodeValueByName.get(name) ?? 0;
-            const color = String(node.color ?? "#f3efe5");
+            const color = String(node.color ?? "var(--text-primary)");
             if (name === "总资产") {
               const cx = (Number(node.x0) + Number(node.x1)) / 2;
               const cy = (Number(node.y0) + Number(node.y1)) / 2;
@@ -697,9 +708,9 @@ function WealthSankeyDiagram({
               const cardY = cy - cardH / 2;
               return (
                 <g key={`summary-label-${name}`}>
-                  <rect x={cardX} y={cardY} width={cardW} height={cardH} rx="12" ry="12" fill="rgba(9, 14, 20, 0.62)" stroke="rgba(255,255,255,0.08)" />
+                  <rect x={cardX} y={cardY} width={cardW} height={cardH} rx="10" ry="10" fill="var(--tooltip-bg)" stroke="var(--border-strong)" />
                   <rect x={cardX + cardW - summaryAccentW} y={cardY} width={summaryAccentW} height={cardH} fill={color} />
-                  <text x={cx} y={cy - cardH * 0.14} fontSize={summaryCenterTitleFontSize} fill="rgba(243,239,229,0.8)" textAnchor="middle">{name}</text>
+                  <text x={cx} y={cy - cardH * 0.14} fontSize={summaryCenterTitleFontSize} fill="var(--text-secondary)" textAnchor="middle">{name}</text>
                   <text x={cx} y={cy + cardH * 0.28} fontSize={summaryCenterValueFontSize} fontWeight="700" fill={color} textAnchor="middle">
                     {formatCentsCompactCny(amount, isAmountPrivacyMasked)}
                   </text>
@@ -711,9 +722,9 @@ function WealthSankeyDiagram({
             const labelCardY = Math.max(summaryLabelMinY, Number(node.y0) + (Number(node.y1) - Number(node.y0)) / 2 - labelCardH / 2);
             return (
               <g key={`summary-label-${name}`}>
-                <rect x={x} y={labelCardY} width={labelCardW} height={labelCardH} rx="12" ry="12" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.08)" />
+                <rect x={x} y={labelCardY} width={labelCardW} height={labelCardH} rx="10" ry="10" fill="var(--bg-surface)" stroke="var(--border-subtle)" />
                 <rect x={x + labelCardW - summaryAccentW} y={labelCardY} width={summaryAccentW} height={labelCardH} fill={color} />
-                <text x={x + 16} y={labelCardY + labelCardH * 0.4} fontSize={summarySideTitleFontSize} fill="rgba(243,239,229,0.76)">{name}</text>
+                <text x={x + 16} y={labelCardY + labelCardH * 0.4} fontSize={summarySideTitleFontSize} fill="var(--text-secondary)">{name}</text>
                 <text x={x + 16} y={labelCardY + labelCardH * 0.77} fontSize={summarySideValueFontSize} fontWeight="700" fill={color}>
                   {formatCentsCompactCny(amount, isAmountPrivacyMasked, { negative: name === "负债" })}
                 </text>
@@ -726,27 +737,52 @@ function WealthSankeyDiagram({
   );
 }
 
+function accountBadgeGlyph(assetClass: string): { glyph: string; kindClass: string } {
+  switch (assetClass) {
+    case "investment":
+      return { glyph: "投", kindClass: "kind-investment" };
+    case "cash":
+      return { glyph: "现", kindClass: "kind-cash" };
+    case "real_estate":
+      return { glyph: "房", kindClass: "kind-real_estate" };
+    case "liability":
+      return { glyph: "债", kindClass: "kind-liability" };
+    default:
+      return { glyph: "资", kindClass: "kind-other" };
+  }
+}
+
 export function WealthOverviewPreview({
   data,
   visibility,
-  PreviewStat,
+  heroBadgeText,
+  heroBadgeTone = "good",
   formatCentsShort,
   isAmountPrivacyMasked,
-  isMobileMode = false,
 }: {
   data: unknown;
   visibility: WealthVisibility;
-  PreviewStat: ComponentType<PreviewStatProps>;
+  heroBadgeText?: string;
+  heroBadgeTone?: "good" | "warn";
   formatCentsShort: (cents?: number) => string;
   isAmountPrivacyMasked: () => boolean;
-  isMobileMode?: boolean;
 }) {
   const [accountListView, setAccountListView] = useState<WealthAccountListView>("investable");
   if (!isRecord(data)) return null;
   const rows = readArray(data, "rows").filter(isRecord);
   const wealthTotal = readNumber(data, "summary.wealth_total_cents");
   const netAssetTotal = readNumber(data, "summary.net_asset_total_cents");
-  const liabilityTotal = readNumber(data, "summary.liability_total_cents");
+  const liabilityTotal = readNumber(data, "summary.liability_total_cents") ?? 0;
+  const cashSummary = visibility.cash ? Math.max(0, readNumber(data, "summary.cash_total_cents") ?? 0) : 0;
+  const realEstateSummary = visibility.realEstate ? Math.max(0, readNumber(data, "summary.real_estate_total_cents") ?? 0) : 0;
+  const investmentSummary = visibility.investment ? Math.max(0, readNumber(data, "summary.investment_total_cents") ?? 0) : 0;
+  const grossPositive = Math.max(0, cashSummary + realEstateSummary + investmentSummary);
+  const investableTotal = cashSummary + investmentSummary;
+  const investablePct = grossPositive > 0 ? (investableTotal / grossPositive) * 100 : 0;
+  const debtRatioPct = grossPositive > 0 ? (Math.abs(liabilityTotal) / grossPositive) * 100 : 0;
+  const invSharePct = grossPositive > 0 ? (investmentSummary / grossPositive) * 100 : 0;
+  const reSharePct = grossPositive > 0 ? (realEstateSummary / grossPositive) * 100 : 0;
+  const cashSharePct = grossPositive > 0 ? (cashSummary / grossPositive) * 100 : 0;
   const asOf = readString(data, "as_of") ?? "-";
   const requestedAsOf = readString(data, "requested_as_of") ?? "-";
   const accountRows = rows
@@ -780,6 +816,7 @@ export function WealthOverviewPreview({
     accountListView === "investable" ? row.assetClass === "investment" || row.assetClass === "cash" : true,
   );
   const accountShareDenominator = displayedAccountRows.reduce((acc, row) => acc + Math.abs(row.signedValue), 0);
+  const privacyMasked = isAmountPrivacyMasked();
 
   return (
     <div className="wealth-section-block">
@@ -792,12 +829,89 @@ export function WealthOverviewPreview({
           ) : null}
         </div>
       </div>
-      <div className="preview-stat-grid wealth-overview-stat-grid">
-        <PreviewStat label="财富总额（元）" value={formatCentsShort(wealthTotal)} />
-        <PreviewStat label="净资产（元）" value={formatCentsShort(netAssetTotal)} />
-        <PreviewStat label="负债（元）" value={formatCentsShort(liabilityTotal)} />
+
+      <div className="wealth-hero-row">
+        <div className="wealth-hero-card">
+          <div className="wealth-hero-top">
+            <div>
+              <div className="wealth-hero-label">净资产总值（元）</div>
+              <div className="wealth-hero-value">{privacyMasked ? "****" : formatCentsShort(netAssetTotal)}</div>
+            </div>
+            {heroBadgeText ? (
+              <span className={`wealth-hero-badge tone-${heroBadgeTone}`}>{privacyMasked ? "****" : heroBadgeText}</span>
+            ) : null}
+          </div>
+          <div className="wealth-hero-bar-wrap">
+            <div className="wealth-hero-bar-meta">
+              <span>资产配置比例</span>
+              <span>
+                {grossPositive > 0
+                  ? `投资 ${invSharePct.toFixed(1)}% · 不动产 ${reSharePct.toFixed(1)}% · 现金 ${cashSharePct.toFixed(1)}%`
+                  : "暂无正向资产"}
+              </span>
+            </div>
+            <div className="wealth-hero-bar" aria-hidden="true">
+              {invSharePct > 0 ? (
+                <span className="wealth-hero-bar-seg" style={{ width: `${invSharePct}%`, background: "var(--chart-inv)" }} />
+              ) : null}
+              {reSharePct > 0 ? (
+                <span className="wealth-hero-bar-seg" style={{ width: `${reSharePct}%`, background: "var(--chart-re)" }} />
+              ) : null}
+              {cashSharePct > 0 ? (
+                <span className="wealth-hero-bar-seg" style={{ width: `${cashSharePct}%`, background: "var(--chart-cash)" }} />
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        <div className="wealth-kpi-cards">
+          <div className="wealth-kpi-card">
+            <div className="wealth-kpi-head">
+              <span className="wealth-kpi-label">总资产（元）</span>
+              <span className="wealth-kpi-icon tone-cash" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 10.5 12 4l9 6.5V20H3z" />
+                  <path d="M9 20v-6h6v6" />
+                </svg>
+              </span>
+            </div>
+            <div className="wealth-kpi-value">{privacyMasked ? "****" : formatCentsShort(wealthTotal)}</div>
+            <div className="wealth-kpi-foot">覆盖 {accountRows.length} 个活跃账户</div>
+          </div>
+
+          <div className="wealth-kpi-card">
+            <div className="wealth-kpi-head">
+              <span className="wealth-kpi-label">可投资产（元）</span>
+              <span className="wealth-kpi-icon tone-inv" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 17l5-5 4 3 7-8" />
+                  <path d="M16 7h4v4" />
+                </svg>
+              </span>
+            </div>
+            <div className="wealth-kpi-value">{privacyMasked ? "****" : formatCentsShort(investableTotal)}</div>
+            <div className="wealth-kpi-foot">占总资产 {investablePct.toFixed(1)}%</div>
+          </div>
+
+          <div className="wealth-kpi-card">
+            <div className="wealth-kpi-head">
+              <span className="wealth-kpi-label">总负债（元）</span>
+              <span className="wealth-kpi-icon tone-debt" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="6" width="18" height="12" rx="2" />
+                  <path d="M3 10h18" />
+                </svg>
+              </span>
+            </div>
+            <div className={`wealth-kpi-value ${liabilityTotal > 0 ? "tone-debt" : ""}`}>
+              {privacyMasked ? "****" : formatCentsShort(liabilityTotal)}
+            </div>
+            <div className="wealth-kpi-foot">资产负债率 {debtRatioPct.toFixed(1)}%</div>
+          </div>
+        </div>
       </div>
-      <WealthSankeyDiagram overviewData={data} visibility={visibility} isAmountPrivacyMasked={isAmountPrivacyMasked} isMobileMode={isMobileMode} />
+
+      <WealthSankeyDiagram overviewData={data} visibility={visibility} isAmountPrivacyMasked={isAmountPrivacyMasked} />
       {accountRows.length > 0 ? (
         <div className="subcard preview-card">
           <div className="preview-header">
@@ -836,12 +950,30 @@ export function WealthOverviewPreview({
                 <tbody>
                   {displayedAccountRows.map((row) => {
                     const share = accountShareDenominator > 0 ? (Math.abs(row.signedValue) / accountShareDenominator) * 100 : 0;
+                    const badge = accountBadgeGlyph(row.assetClass);
                     return (
                       <tr key={`${row.assetClass}:${row.accountId}:${row.snapshotDate}`}>
-                        <td className="truncate-cell" title={row.accountName}>{row.accountName}</td>
+                        <td className="truncate-cell" title={row.accountName}>
+                          <div className="wealth-account-name-cell">
+                            <span className={`wealth-account-badge ${badge.kindClass}`} aria-hidden="true">
+                              {badge.glyph}
+                            </span>
+                            <span className="truncate-cell">{row.accountName}</span>
+                          </div>
+                        </td>
                         <td>{row.typeLabel}</td>
                         <td className="num">{formatCentsShort(row.signedValue)}</td>
-                        <td className="num">{formatAccountShare(share)}</td>
+                        <td className="num">
+                          <div className="wealth-account-share-cell">
+                            <div className="wealth-account-bar-track" aria-hidden="true">
+                              <div
+                                className={`wealth-account-bar-fill ${badge.kindClass}`}
+                                style={{ width: `${Math.min(100, Math.max(2, share))}%` }}
+                              />
+                            </div>
+                            <span>{formatAccountShare(share)}</span>
+                          </div>
+                        </td>
                       </tr>
                     );
                   })}

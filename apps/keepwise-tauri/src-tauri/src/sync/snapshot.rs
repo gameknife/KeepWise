@@ -7,35 +7,10 @@ pub(super) fn read_local_sync_material(app: &AppHandle) -> Result<LocalSyncMater
     }
     let db_bytes = fs::read(&db_path).map_err(|e| format!("读取本地数据库失败: {e}"))?;
 
-    let rules_dir = resolve_app_rules_dir(app)?;
-    fs::create_dir_all(&rules_dir).map_err(|e| format!("创建规则目录失败: {e}"))?;
-    let mut rules = Vec::<RuleFileBinary>::new();
-    let entries = fs::read_dir(&rules_dir).map_err(|e| format!("读取规则目录失败: {e}"))?;
-    for entry in entries {
-        let entry = entry.map_err(|e| format!("读取规则目录项失败: {e}"))?;
-        let path = entry.path();
-        if !path.is_file() {
-            continue;
-        }
-        let ext = path
-            .extension()
-            .and_then(|v| v.to_str())
-            .unwrap_or_default()
-            .to_ascii_lowercase();
-        if ext != "csv" {
-            continue;
-        }
-        let Some(name) = path.file_name().and_then(|v| v.to_str()) else {
-            continue;
-        };
-        let bytes = fs::read(&path)
-            .map_err(|e| format!("读取规则文件失败 ({}): {e}", path.to_string_lossy()))?;
-        rules.push(RuleFileBinary {
-            name: name.to_string(),
-            bytes,
-        });
-    }
-    rules.sort_by(|a, b| a.name.cmp(&b.name));
+    let rules = export_rules_as_csv_binaries(&db_path)?
+        .into_iter()
+        .map(|(name, bytes)| RuleFileBinary { name, bytes })
+        .collect::<Vec<_>>();
     Ok(LocalSyncMaterial { db_bytes, rules })
 }
 
@@ -66,40 +41,15 @@ pub(super) fn write_local_material(
     fs::write(&db_tmp, &material.db_bytes).map_err(|e| format!("写入数据库临时文件失败: {e}"))?;
     fs::rename(&db_tmp, &db_path).map_err(|e| format!("替换数据库文件失败: {e}"))?;
 
-    let rules_dir = resolve_app_rules_dir(app)?;
-    fs::create_dir_all(&rules_dir).map_err(|e| format!("创建规则目录失败: {e}"))?;
-    let existing = fs::read_dir(&rules_dir).map_err(|e| format!("读取规则目录失败: {e}"))?;
-    for entry in existing {
-        let entry = entry.map_err(|e| format!("读取规则目录项失败: {e}"))?;
-        let path = entry.path();
-        if !path.is_file() {
-            continue;
-        }
-        let ext = path
-            .extension()
-            .and_then(|v| v.to_str())
-            .unwrap_or_default()
-            .to_ascii_lowercase();
-        if ext == "csv" {
-            fs::remove_file(&path)
-                .map_err(|e| format!("删除旧规则文件失败 ({}): {e}", path.to_string_lossy()))?;
-        }
+    let _ = apply_embedded_migrations(&db_path);
+    if !material.rules.is_empty() {
+        let csv_pairs = material
+            .rules
+            .iter()
+            .map(|r| (r.name.clone(), r.bytes.clone()))
+            .collect::<Vec<_>>();
+        let _ = import_csv_binaries_into_db(&db_path, &csv_pairs);
     }
-
-    for rule in &material.rules {
-        let file_name = Path::new(&rule.name)
-            .file_name()
-            .and_then(|v| v.to_str())
-            .ok_or_else(|| format!("规则文件名非法: {}", rule.name))?;
-        let target = rules_dir.join(file_name);
-        let tmp = rules_dir.join(format!("{}.tmp", file_name));
-        fs::write(&tmp, &rule.bytes)
-            .map_err(|e| format!("写入规则临时文件失败 ({}): {e}", tmp.to_string_lossy()))?;
-        fs::rename(&tmp, &target)
-            .map_err(|e| format!("替换规则文件失败 ({}): {e}", target.to_string_lossy()))?;
-    }
-
-    let _ = ledger_db_migrate(app.clone());
     Ok(())
 }
 

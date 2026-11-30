@@ -57,7 +57,7 @@ pub fn query_consumption_report(
     req: ConsumptionReportQueryRequest,
 ) -> Result<Value, String> {
     let db_path = resolve_ledger_db_path(&app)?;
-    let merchant_category_overrides = load_merchant_category_overrides(&app)?;
+    let merchant_category_overrides = load_merchant_category_overrides_from_db(&db_path)?;
     query_consumption_report_with_category_overrides_at_db_path(
         &db_path,
         req,

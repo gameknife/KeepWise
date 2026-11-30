@@ -1,5 +1,6 @@
-use crate::ledger_db::{ledger_db_migrate, resolve_ledger_db_path};
-use crate::rules_store::resolve_app_rules_dir;
+use crate::ledger_db::{apply_embedded_migrations, resolve_ledger_db_path};
+use crate::portable::resolve_runtime_paths;
+use crate::rules_store::{export_rules_as_csv_binaries, import_csv_binaries_into_db};
 use argon2::Argon2;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
@@ -18,13 +19,12 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::Duration as StdDuration;
-use tauri::{async_runtime, AppHandle, Manager};
+use tauri::{async_runtime, AppHandle};
 use url::Url;
 use uuid::Uuid;
 
 type HmacSha256 = Hmac<Sha256>;
 
-const SYNC_DIR_NAME: &str = "sync";
 const SYNC_CONFIG_FILE: &str = "sync_config.json";
 const SYNC_STATE_FILE: &str = "sync_state.json";
 const SYNC_PROVIDER: &str = "cos_s3";

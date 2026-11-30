@@ -5,8 +5,8 @@ pub fn cmb_eml_preview(app: AppHandle, req: CmbEmlPreviewRequest) -> Result<Valu
     let source_path = resolve_source_path_text(req.source_path)?;
     let review_threshold =
         resolve_review_threshold(req.review_threshold, DEFAULT_REVIEW_THRESHOLD)?;
-    let rules_dir = ensure_app_rules_dir_seeded(&app)?;
-    cmb_eml_preview_at_path_with_rules_dir(Path::new(&source_path), review_threshold, &rules_dir)
+    let db_path = resolve_ledger_db_path(&app)?;
+    cmb_eml_preview_from_db(Path::new(&source_path), review_threshold, &db_path)
 }
 
 #[tauri::command]
@@ -23,12 +23,10 @@ pub fn cmb_eml_import(app: AppHandle, req: CmbEmlImportRequest) -> Result<Value,
         return Err("source_type 不能为空".to_string());
     }
     let db_path = resolve_ledger_db_path(&app)?;
-    let rules_dir = ensure_app_rules_dir_seeded(&app)?;
-    cmb_eml_import_at_db_path(
+    cmb_eml_import_at_db_path_using_db_rules(
         &db_path,
         Path::new(&source_path),
         review_threshold,
         &source_type,
-        &rules_dir,
     )
 }

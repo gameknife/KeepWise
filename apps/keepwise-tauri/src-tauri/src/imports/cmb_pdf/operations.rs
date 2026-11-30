@@ -1,5 +1,18 @@
 use super::*;
 
+pub(super) fn preview_from_db(
+    pdf_path: &Path,
+    review_threshold: f64,
+    db_path: &Path,
+    historical_mortgage_records: &[BankPdfTransaction],
+) -> Result<Value, String> {
+    let (_header, _rows, preview) =
+        build_preview_and_rows_from_db(pdf_path, review_threshold, db_path, historical_mortgage_records)?;
+    Ok(preview)
+}
+
+#[allow(dead_code)]
+#[cfg(test)]
 pub(super) fn preview_at_path_with_rules_dir(
     pdf_path: &Path,
     review_threshold: f64,
@@ -15,6 +28,22 @@ pub(super) fn preview_at_path_with_rules_dir(
     Ok(preview)
 }
 
+pub(super) fn import_at_db_path_using_db_rules(
+    db_path: &Path,
+    pdf_path: &Path,
+    review_threshold: f64,
+    source_type: &str,
+) -> Result<Value, String> {
+    let (header, _records) = parse_pdf(pdf_path)?;
+    let historical_mortgage_records =
+        load_historical_mortgage_records(db_path, &header.account_last4)?;
+    let (header, rows, preview) =
+        build_preview_and_rows_from_db(pdf_path, review_threshold, db_path, &historical_mortgage_records)?;
+    persist_classified_pdf_rows(db_path, pdf_path, review_threshold, source_type, header, rows, preview)
+}
+
+#[allow(dead_code)]
+#[cfg(test)]
 pub(super) fn import_at_db_path(
     db_path: &Path,
     pdf_path: &Path,
@@ -22,27 +51,27 @@ pub(super) fn import_at_db_path(
     source_type: &str,
     rules_root: &Path,
 ) -> Result<Value, String> {
-    let (header, records) = parse_pdf(pdf_path)?;
+    let (header, _records) = parse_pdf(pdf_path)?;
     let historical_mortgage_records =
         load_historical_mortgage_records(db_path, &header.account_last4)?;
-    let merchant_map = load_merchant_map(&rules_root.join("merchant_map.csv"));
-    let category_rules = load_category_rules(&rules_root.join("category_rules.csv"));
-    let transfer_whitelist =
-        load_bank_transfer_whitelist_names(&rules_root.join("bank_transfer_whitelist.csv"));
-    let (rows, mut preview) = classify_transactions(
-        &header,
-        &records,
-        &historical_mortgage_records,
-        &transfer_whitelist,
-        &merchant_map,
-        &category_rules,
+    let (header, rows, preview) = build_preview_and_rows_with_rules_dir(
+        pdf_path,
         review_threshold,
-    );
-    preview["file"] = json!({
-        "path": pdf_path.to_string_lossy().to_string(),
-        "name": pdf_path.file_name().and_then(|s| s.to_str()).unwrap_or_default(),
-        "stable_source_name": stable_source_name(&header),
-    });
+        rules_root,
+        &historical_mortgage_records,
+    )?;
+    persist_classified_pdf_rows(db_path, pdf_path, review_threshold, source_type, header, rows, preview)
+}
+
+fn persist_classified_pdf_rows(
+    db_path: &Path,
+    pdf_path: &Path,
+    review_threshold: f64,
+    source_type: &str,
+    header: PdfHeader,
+    rows: Vec<ClassifiedPdfRow>,
+    preview: Value,
+) -> Result<Value, String> {
 
     let conn = Connection::open(db_path).map_err(|e| format!("打开数据库失败: {e}"))?;
     conn.execute_batch("PRAGMA foreign_keys = ON;")

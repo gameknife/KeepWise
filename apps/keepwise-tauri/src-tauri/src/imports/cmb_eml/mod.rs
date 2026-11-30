@@ -16,7 +16,9 @@ use walkdir::WalkDir;
 
 use crate::imports::resolve_review_threshold;
 use crate::ledger_db::resolve_ledger_db_path;
-use crate::rules_store::ensure_app_rules_dir_seeded;
+use crate::rules_store::{
+    load_category_rules_from_db, load_exclusion_rules_from_db, load_merchant_map_from_db,
+};
 
 const DEFAULT_SOURCE_TYPE: &str = "cmb_eml";
 const DEFAULT_REVIEW_THRESHOLD: f64 = 0.70;
@@ -79,6 +81,7 @@ struct ClassifiedTransaction {
 
 #[derive(Debug, Clone)]
 struct CategoryRule {
+    #[allow(dead_code)]
     priority: i64,
     match_type: String,
     pattern: String,

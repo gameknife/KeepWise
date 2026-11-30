@@ -1,5 +1,5 @@
 import { type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { type AppSettings, type ImportStepRow, type SmokeRow } from "../types/app";
+import { type AppSettings } from "../types/app";
 import { isRecord, readArray } from "../utils/value";
 
 export function getTodayDateInputValueLocal(): string {
@@ -15,22 +15,30 @@ export function getCurrentMonthDateRangeLocal(): { from: string; to: string } {
   return { from: `${to.slice(0, 7)}-01`, to };
 }
 
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  themeMode: "light",
+  themePalette: "emerald",
+  gainLossColorScheme: "cn_red_up_green_down",
+  defaultPrivacyMaskOnLaunch: false,
+  uiMotionEnabled: true,
+  fireWithdrawalRate: "0.03",
+  consumptionExcludeNeedsReviewByDefault: true,
+  benchmarkMarketDataSource: "eastmoney",
+};
+
 export function parseStoredAppSettings(raw: string | null): AppSettings {
-  const fallback: AppSettings = {
-    gainLossColorScheme: "cn_red_up_green_down",
-    defaultPrivacyMaskOnLaunch: false,
-    uiMotionEnabled: true,
-    fireWithdrawalRate: "0.03",
-    consumptionExcludeNeedsReviewByDefault: true,
-    benchmarkMarketDataSource: "eastmoney",
-    aiApiEndpoint: "https://api.openai.com/v1",
-    aiApiKey: "",
-    aiModel: "gpt-4.1-mini",
-    aiLocalCliEnabled: false,
-  };
+  const fallback = DEFAULT_APP_SETTINGS;
   if (!raw) return fallback;
   try {
     const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    const themeMode =
+      parsed.themeMode === "light" || parsed.themeMode === "dark" || parsed.themeMode === "system"
+        ? parsed.themeMode
+        : fallback.themeMode;
+    const themePalette =
+      parsed.themePalette === "emerald" || parsed.themePalette === "warm" || parsed.themePalette === "cobalt"
+        ? parsed.themePalette
+        : fallback.themePalette;
     const scheme =
       parsed.gainLossColorScheme === "intl_green_up_red_down" || parsed.gainLossColorScheme === "cn_red_up_green_down"
         ? parsed.gainLossColorScheme
@@ -44,16 +52,14 @@ export function parseStoredAppSettings(raw: string | null): AppSettings {
         ? parsed.benchmarkMarketDataSource
         : fallback.benchmarkMarketDataSource;
     return {
+      themeMode,
+      themePalette,
       gainLossColorScheme: scheme,
       defaultPrivacyMaskOnLaunch: parsed.defaultPrivacyMaskOnLaunch === true,
       uiMotionEnabled: parsed.uiMotionEnabled !== false,
       fireWithdrawalRate,
       consumptionExcludeNeedsReviewByDefault: parsed.consumptionExcludeNeedsReviewByDefault !== false,
       benchmarkMarketDataSource,
-      aiApiEndpoint: typeof parsed.aiApiEndpoint === "string" ? parsed.aiApiEndpoint : fallback.aiApiEndpoint,
-      aiApiKey: typeof parsed.aiApiKey === "string" ? parsed.aiApiKey : fallback.aiApiKey,
-      aiModel: typeof parsed.aiModel === "string" ? parsed.aiModel : fallback.aiModel,
-      aiLocalCliEnabled: parsed.aiLocalCliEnabled === true,
     };
   } catch {
     return fallback;
@@ -160,25 +166,4 @@ export function makeEnterToQueryHandler(run: () => void | Promise<void>) {
     e.preventDefault();
     void run();
   };
-}
-
-export function makeInitialSmokeRows(): SmokeRow[] {
-  return [
-    { key: "investment-return", label: "投资区间收益率", status: "idle" },
-    { key: "investment-curve", label: "投资曲线", status: "idle" },
-    { key: "wealth-overview", label: "财富总览", status: "idle" },
-    { key: "wealth-curve", label: "财富曲线", status: "idle" },
-  ];
-}
-
-export function withSmokeResult(rows: SmokeRow[], next: SmokeRow): SmokeRow[] {
-  return rows.map((row) => (row.key === next.key ? next : row));
-}
-
-export function makeInitialImportStepRows(): ImportStepRow[] {
-  return [
-    { key: "yzxy", label: "有知有行 XLSX/CSV", status: "idle" },
-    { key: "cmb-eml", label: "招行信用卡 EML", status: "idle" },
-    { key: "cmb-pdf", label: "招行银行流水 PDF", status: "idle" },
-  ];
 }

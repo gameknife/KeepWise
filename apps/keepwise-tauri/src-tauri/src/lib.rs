@@ -2,14 +2,12 @@
 
 mod account_catalog;
 mod account_notes;
-mod admin_health;
 mod analysis_export;
 mod budget;
-mod commands;
-mod error;
 mod imports;
 pub mod investment;
 mod ledger_db;
+mod portable;
 mod read_queries;
 mod record_mutations;
 mod rules_management;
@@ -30,21 +28,17 @@ pub use wealth::{
     WealthOverviewQueryRequest,
 };
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
-            commands::health_ping,
-            commands::app_metadata,
-            commands::app_paths,
             ledger_db::ledger_db_status,
-            ledger_db::ledger_db_migrate,
             ledger_db::ledger_db_import_from_path,
-            ledger_db::ledger_db_admin_stats,
-            admin_health::runtime_db_health_check,
+            ledger_db::ledger_db_export_to_path,
+            ledger_db::ledger_db_admin_reset_all,
+            ledger_db::ledger_db_admin_reset_transactions,
             investment::investment_return_query,
             investment::investment_returns_query,
             investment::investment_curve_query,
@@ -59,7 +53,6 @@ pub fn run() {
             budget::query_salary_income_overview,
             budget::query_consumption_report,
             budget::query_fire_progress,
-            read_queries::meta_accounts_query,
             read_queries::query_transactions,
             read_queries::query_investments,
             read_queries::query_asset_valuations,
@@ -72,10 +65,6 @@ pub fn run() {
             account_notes::delete_account_note,
             analysis_export::analysis_export_snapshot,
             analysis_export::analysis_export_write_file,
-            analysis_export::analysis_export_list_local_clis,
-            analysis_export::analysis_export_run_local_cli,
-            analysis_export::analysis_export_run_openai_compatible,
-            analysis_export::analysis_export_run_codex,
             record_mutations::upsert_manual_investment,
             record_mutations::update_investment_record,
             record_mutations::delete_investment_record,
@@ -84,8 +73,6 @@ pub fn run() {
             record_mutations::delete_asset_valuation,
             transaction_mutations::update_transaction_analysis_exclusion,
             transaction_mutations::confirm_transaction_review,
-            ledger_db::ledger_db_admin_reset_all,
-            ledger_db::ledger_db_admin_reset_transactions,
             imports::yzxy::yzxy_preview_file,
             imports::yzxy::yzxy_import_file,
             imports::cmb_eml::cmb_eml_preview,

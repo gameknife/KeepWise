@@ -31,7 +31,6 @@ type SortableHeaderButtonProps = {
 export function ConsumptionOverviewPreview({
   data,
   appSettings,
-  isMobileMode = false,
   selectedYear,
   onYearChange,
   flat = false,
@@ -48,7 +47,6 @@ export function ConsumptionOverviewPreview({
 }: {
   data: unknown;
   appSettings?: { consumptionExcludeNeedsReviewByDefault?: boolean };
-  isMobileMode?: boolean;
   selectedYear: string;
   onYearChange: (year: string) => void;
   flat?: boolean;
@@ -267,7 +265,7 @@ export function ConsumptionOverviewPreview({
     })
     .filter((v): v is { label: string; value: number } => v !== null);
 
-  const palette = ["#7cc3ff", "#88d8aa", "#ffd27d", "#ff9f8a", "#a8a4ff", "#59d2c9", "#f3a6ff", "#9ad36a"];
+  const palette = ["#3b82f6", "#10b981", "#f59e0b", "#f43f5e", "#8b5cf6", "#0d9488", "#ec4899", "#84cc16"];
   const categoryColorMap = new Map(
     Array.from(
       new Set([
@@ -529,7 +527,7 @@ export function ConsumptionOverviewPreview({
             <div className="sparkline-title">月度消费趋势</div>
             <LineAreaChart
               points={monthChartPoints}
-              color="#7cc3ff"
+              color="#3b82f6"
               height={230}
               preferZeroBaseline
               maxXTicks={12}
@@ -639,7 +637,7 @@ export function ConsumptionOverviewPreview({
           </div>
         ) : null}
 
-        {!isMobileMode && merchantSorted.length > 0 ? (
+        {merchantSorted.length > 0 ? (
           <div className="sparkline-card full-width-chart-panel">
             <div className="sparkline-title">高频商户（Top 20）</div>
             <div className="preview-table-wrap">
@@ -700,7 +698,6 @@ export function ConsumptionOverviewPreview({
       </div>
 
       {/* 交易明细表格（内联） */}
-      {!isMobileMode ? (
       <div className="consumption-tx-section">
         <div className="consumption-tx-header">
           <h4>交易明细</h4>
@@ -812,7 +809,6 @@ export function ConsumptionOverviewPreview({
           </div>
         ) : null}
       </div>
-      ) : null}
 
     </>
   );

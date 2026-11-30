@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import DatePicker from "react-datepicker";
-import { type AccountCatalogPayload, type PathProbe } from "../../api/desktop";
+import { type AccountCatalogPayload } from "../../api/desktop";
 import { isRecord, readArray } from "../../utils/value";
 
 export type BoolFieldProps = {
@@ -27,13 +27,6 @@ export type PickerInputProps = {
   onBlur?: (event: unknown) => void;
   onKeyDown?: (event: unknown) => void;
   type?: string;
-};
-
-export type JsonResultCardProps = {
-  title?: string;
-  data: unknown;
-  emptyText: string;
-  jsonValueReplacer?: (key: string, value: unknown) => unknown;
 };
 
 export type AccountSelectOption = {
@@ -92,30 +85,13 @@ export type SortableHeaderButtonProps = {
   onToggle: (sortKey: string) => void;
 };
 
-export function PathRow({ label, probe }: { label: string; probe: PathProbe }) {
-  return (
-    <div className="path-row">
-      <div className="path-label">{label}</div>
-      {probe.path ? (
-        <code className="path-value" title={probe.path}>
-          {probe.path}
-        </code>
-      ) : (
-        <div className="path-error" title={probe.error ?? undefined}>
-          {probe.error ?? "Unavailable"}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function BoolField({ label, value, onChange }: BoolFieldProps) {
   return (
     <label className="field">
       <span>{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value as "true" | "false")}>
-        <option value="true">true</option>
-        <option value="false">false</option>
+        <option value="true">是</option>
+        <option value="false">否</option>
       </select>
     </label>
   );
@@ -197,43 +173,6 @@ export function DateInput({
         isClearable
         clearButtonTitle="清空日期"
       />
-    </div>
-  );
-}
-
-export function BaseJsonResultCard({
-  title = "Result JSON",
-  data,
-  emptyText,
-  jsonValueReplacer,
-}: JsonResultCardProps) {
-  let rendered = emptyText;
-  if (data) {
-    try {
-      rendered = JSON.stringify(
-        data,
-        (key, value) => {
-          if (jsonValueReplacer) {
-            return jsonValueReplacer(key, value);
-          }
-          if (typeof value === "bigint") {
-            return value.toString();
-          }
-          return value;
-        },
-        2,
-      );
-    } catch (err) {
-      rendered = `Unable to render JSON: ${
-        err instanceof Error ? err.message : typeof err === "string" ? err : "Unknown error"
-      }`;
-    }
-  }
-
-  return (
-    <div className="subcard db-result-card">
-      <h3>{title}</h3>
-      <pre className="json-pre">{rendered}</pre>
     </div>
   );
 }
@@ -347,7 +286,7 @@ export function BasePreviewStat({
 export function LineAreaChart({
   points,
   series,
-  color = "#7cc3ff",
+  color = "#0d9488",
   xLabelFormatter,
   valueFormatter,
   tooltipFormatter,
@@ -383,7 +322,7 @@ export function LineAreaChart({
     ? series.map((item, idx) => ({
         id: item.id || `series-${idx}`,
         label: item.label || `系列${idx + 1}`,
-        color: item.color ?? (idx === 0 ? color : "#9fb6ff"),
+        color: item.color ?? (idx === 0 ? color : "#6366f1"),
         dashed: item.dashed ?? false,
         points: item.points.filter((point) => Number.isFinite(point.value)),
       }))
@@ -687,7 +626,7 @@ export function LineAreaChart({
                 cy={point.y}
                 r={8}
                 className="line-area-marker-ring"
-                style={{ stroke: point.marker.color ?? "#dcb06a" }}
+                style={{ stroke: point.marker.color ?? "#d97706" }}
               />
             ) : null}
             <circle
@@ -695,7 +634,7 @@ export function LineAreaChart({
               cy={point.y}
               r={point.isActive ? 4.6 : 3.6}
               className="line-area-marker"
-              style={{ fill: point.marker.color ?? "#dcb06a" }}
+              style={{ fill: point.marker.color ?? "#d97706" }}
             />
           </g>
         ))}

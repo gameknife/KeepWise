@@ -1,217 +1,103 @@
 import { type Dispatch, type SetStateAction } from "react";
-
-import keepwiseLogoSvg from "../../assets/keepwise-logo.svg";
 import { type ProductTabDef, type ProductTabKey } from "../../types/app";
 
-export type SidebarQuickMetric = {
-  label: string;
-  value: string;
-  tone: "default" | "good" | "warn";
-};
+import { WorkspaceNavIcon } from "./WorkspaceNavIcon";
+import { WorkspaceTools, type WorkspaceToolProps } from "./WorkspaceTools";
 
 export function WorkspaceSidebar({
   sidebarCollapsed,
   setSidebarCollapsed,
   tabs,
   activeTab,
-  quickMetricsByTab,
-  openQuickManualInvestmentModal,
-  openQuickManualAssetValuationModal,
+  onOpenQuickEntry,
   setActiveTab,
-  setSettingsOpen,
-  amountPrivacyMasked,
-  setAmountPrivacyMasked,
-  syncQuickState,
-  syncQuickTitle,
-  syncQuickAriaLabel,
-  handleQuickSyncIndicatorClick,
+  tools,
 }: {
   sidebarCollapsed: boolean;
   setSidebarCollapsed: Dispatch<SetStateAction<boolean>>;
   tabs: ProductTabDef[];
   activeTab: ProductTabKey;
-  quickMetricsByTab: Partial<Record<ProductTabKey, SidebarQuickMetric[]>>;
-  openQuickManualInvestmentModal: () => void;
-  openQuickManualAssetValuationModal: () => void;
+  onOpenQuickEntry: () => void;
   setActiveTab: Dispatch<SetStateAction<ProductTabKey>>;
-  setSettingsOpen: Dispatch<SetStateAction<boolean>>;
-  amountPrivacyMasked: boolean;
-  setAmountPrivacyMasked: Dispatch<SetStateAction<boolean>>;
-  syncQuickState: "syncing" | "pending" | "synced";
-  syncQuickTitle: string;
-  syncQuickAriaLabel: string;
-  handleQuickSyncIndicatorClick: () => Promise<void>;
+  tools: WorkspaceToolProps;
 }) {
+  const analyticsTabs = tabs.filter((t) => t.section === "analytics");
+  const toolTabs = tabs.filter((t) => t.section === "tools");
 
   return (
-    <>
-        <aside className={`card workspace-sidebar ${sidebarCollapsed ? "collapsed" : ""}`} aria-label="功能导航">
-          <div className="workspace-sidebar-head">
-            <div className="workspace-brand">
-              <div className="workspace-brand-icon" aria-hidden="true">
-                <img src={keepwiseLogoSvg} alt="" />
-              </div>
-              <div className="workspace-brand-text">
-                <div className="workspace-brand-name">KeepWise | 知衡</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="sidebar-toggle-btn"
-              onClick={() => setSidebarCollapsed((value) => !value)}
-              title={sidebarCollapsed ? "展开侧栏" : "收纳侧栏（仅显示图标）"}
-              aria-label={sidebarCollapsed ? "展开侧栏" : "收纳侧栏"}
-              aria-pressed={sidebarCollapsed}
-            >
-              {sidebarCollapsed ? ">" : "<"}
-            </button>
+    <aside className={`workspace-sidebar ${sidebarCollapsed ? "collapsed" : ""}`} aria-label="功能导航">
+      <div className="workspace-sidebar-head">
+        <div className="workspace-brand">
+          <div className="workspace-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="4" y="4" width="4.2" height="16" rx="1.2" fill="currentColor" />
+              <path d="M10.2 12 17.5 4h3.2l-6.9 8 7.1 8h-3.3l-7.4-8Z" fill="currentColor" opacity="0.92" />
+            </svg>
           </div>
-          <nav className="tab-nav">
-        {tabs.map((tab) => {
-              const isReturnTabButton = tab.key === "return-analysis";
-              const isWealthTabButton = tab.key === "wealth-overview";
-              const isFireTabButton = tab.key === "budget-fire";
-              const isIncomeTabButton = tab.key === "income-analysis";
-              const isConsumptionTabButton = tab.key === "consumption-analysis";
-              const isManualEntryLauncherButton = tab.key === "manual-entry";
-              const isManualEntryTabButton = tab.key === "manual-entry";
-              const isManualAssetEntryTabButton = tab.key === "manual-asset-entry";
-              const isManualAssetEntryLauncherButton = tab.key === "manual-asset-entry";
-              const isFeaturedTabButton =
-                (isManualEntryTabButton
-                || isManualAssetEntryTabButton
-                || isReturnTabButton
-                || isWealthTabButton
-                || isFireTabButton
-                || isIncomeTabButton
-                || isConsumptionTabButton)
-                && !sidebarCollapsed;
-              const quickMetrics = quickMetricsByTab[tab.key] ?? [];
-              const titleSuffix = quickMetrics.length > 0
-                ? ` · ${quickMetrics.map((metric) => `${metric.label} ${metric.value}`).join(" · ")}`
-                : "";
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  className={`tab-nav-btn ${activeTab === tab.key ? "active" : ""} ${isFeaturedTabButton ? "tab-nav-btn-featured" : ""}`}
-                  onClick={() => {
-                    if (isManualEntryLauncherButton) {
-                      openQuickManualInvestmentModal();
-                      return;
-                    }
-                    if (isManualAssetEntryLauncherButton) {
-                      openQuickManualAssetValuationModal();
-                      return;
-                    }
-                    setActiveTab(tab.key);
-                  }}
-                  title={`${tab.label} · ${tab.subtitle}${titleSuffix}`}
-                >
-                  <span className="tab-nav-main">
-                    <span className={`tab-nav-icon tab-status-${tab.status} tab-icon-${tab.key}`} aria-hidden="true">
-                      {tab.icon}
-                    </span>
-                    <span className="tab-nav-title">{tab.label}</span>
-                  </span>
-                  {isFeaturedTabButton ? (
-                    <span className={`tab-nav-quick-metrics metrics-${Math.min(quickMetrics.length, 2) || 1}`} aria-hidden="true">
-                      {quickMetrics.map((metric, index) => {
-                        const quickMetricTextLen = metric.value.replace(/\s+/g, "").length;
-                        const quickMetricSizeClass =
-                          quickMetricTextLen >= 14 ? "size-xs" : quickMetricTextLen >= 11 ? "size-sm" : "size-md";
-                        return (
-                          <span key={`${tab.key}-metric-${index}`} className={`tab-nav-quick-metric tone-${metric.tone}`}>
-                            <span className="tab-nav-quick-metric-label">{metric.label}</span>
-                            <span className={`tab-nav-quick-metric-value ${quickMetricSizeClass}`}>{metric.value}</span>
-                          </span>
-                        );
-                      })}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
-          <div className="workspace-sidebar-footer">
+          <span className="workspace-brand-name">KeepWise</span>
+        </div>
+        <button
+          type="button"
+          className="sidebar-toggle-btn"
+          onClick={() => setSidebarCollapsed((value) => !value)}
+          title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}
+          aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}
+        >
+          {sidebarCollapsed ? "›" : "‹"}
+        </button>
+      </div>
+
+      <div className="sidebar-quick-action-wrap">
+        <button
+          type="button"
+          className="sidebar-quick-entry-btn"
+          onClick={onOpenQuickEntry}
+          title="记一笔（更新投资收益或资产估值快照）"
+        >
+          <span className="sidebar-quick-plus" aria-hidden="true">+</span>
+          <span className="sidebar-quick-label">记一笔</span>
+        </button>
+      </div>
+
+      <nav className="tab-nav">
+        <div className="tab-nav-group">
+          {analyticsTabs.map((tab) => (
             <button
+              key={tab.key}
               type="button"
-              className="sidebar-tool-btn"
-              onClick={() => setSettingsOpen(true)}
-              title="打开设置"
-              aria-label="打开设置"
+              className={`tab-nav-btn ${activeTab === tab.key ? "active" : ""}`}
+              onClick={() => setActiveTab(tab.key)}
+              title={tab.label}
             >
-              <span className="sidebar-tool-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="3.1" />
-                  <circle cx="12" cy="12" r="7.1" />
-                  <path d="M12 2.9v2.2" />
-                  <path d="M12 18.9v2.2" />
-                  <path d="M21.1 12h-2.2" />
-                  <path d="M5.1 12H2.9" />
-                  <path d="M18.4 5.6 16.8 7.2" />
-                  <path d="M7.2 16.8 5.6 18.4" />
-                  <path d="M18.4 18.4 16.8 16.8" />
-                  <path d="M7.2 7.2 5.6 5.6" />
-                </svg>
+              <span className="tab-nav-icon" aria-hidden="true">
+                <WorkspaceNavIcon tabKey={tab.key} />
               </span>
+              <span className="tab-nav-title">{tab.label}</span>
             </button>
+          ))}
+        </div>
+
+        <div className="tab-nav-divider" />
+
+        <div className="tab-nav-group">
+          {toolTabs.map((tab) => (
             <button
+              key={tab.key}
               type="button"
-              className={`sidebar-tool-btn sidebar-sync-btn state-${syncQuickState}`}
-              onClick={() => {
-                void handleQuickSyncIndicatorClick();
-              }}
-              title={syncQuickTitle}
-              aria-label={syncQuickAriaLabel}
-              disabled={syncQuickState === "syncing"}
+              className={`tab-nav-btn ${activeTab === tab.key ? "active" : ""}`}
+              onClick={() => setActiveTab(tab.key)}
+              title={tab.label}
             >
-              <span className={`sidebar-sync-icon ${syncQuickState === "syncing" ? "sync-icon-spin" : ""}`} aria-hidden="true">
-                {syncQuickState === "synced" ? (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="8.2" />
-                    <path d="m8.4 12.3 2.4 2.5 4.8-5.1" />
-                  </svg>
-                ) : syncQuickState === "pending" ? (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="8.2" />
-                    <path d="M12 7.8v4.6" />
-                    <path d="M12 12.4h3.5" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M20 12a8 8 0 1 1-2.34-5.66" />
-                    <path d="M20 4v5h-5" />
-                  </svg>
-                )}
+              <span className="tab-nav-icon" aria-hidden="true">
+                <WorkspaceNavIcon tabKey={tab.key} />
               </span>
+              <span className="tab-nav-title">{tab.label}</span>
             </button>
-            <button
-              type="button"
-              className={`sidebar-tool-btn sidebar-privacy-btn ${amountPrivacyMasked ? "active" : ""}`}
-              onClick={() => setAmountPrivacyMasked((value) => !value)}
-              title={amountPrivacyMasked ? "关闭隐私显示（显示实际金额）" : "开启隐私显示（隐藏实际金额）"}
-              aria-label={amountPrivacyMasked ? "关闭隐私显示" : "开启隐私显示"}
-              aria-pressed={amountPrivacyMasked}
-            >
-              <span className="sidebar-privacy-icon" aria-hidden="true">
-                {amountPrivacyMasked ? (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 3l18 18" />
-                    <path d="M10.58 10.58a2 2 0 102.83 2.83" />
-                    <path d="M9.36 5.37A10.9 10.9 0 0112 5c5.05 0 8.73 3.11 10 7-0.47 1.43-1.39 2.79-2.72 3.95" />
-                    <path d="M6.23 6.23C4.85 7.35 3.86 8.74 3 12c1.27 3.89 4.95 7 10 7 1.06 0 2.07-.14 3.01-.4" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                )}
-              </span>
-            </button>
-          </div>
-        </aside>
-    </>
+          ))}
+        </div>
+      </nav>
+
+      <WorkspaceTools className="workspace-sidebar-footer" {...tools} />
+    </aside>
   );
 }

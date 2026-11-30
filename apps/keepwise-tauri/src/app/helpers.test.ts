@@ -6,24 +6,25 @@ describe("app helpers", () => {
     expect(
       parseStoredAppSettings(
         JSON.stringify({
+          themeMode: "dark",
+          themePalette: "warm",
           gainLossColorScheme: "intl_green_up_red_down",
           fireWithdrawalRate: "0.04",
           benchmarkMarketDataSource: "yahoo",
           uiMotionEnabled: false,
-          aiApiKey: "secret",
-          aiLocalCliEnabled: true,
           unsupported: "ignored",
         }),
       ),
     ).toMatchObject({
+      themeMode: "dark",
+      themePalette: "warm",
       gainLossColorScheme: "intl_green_up_red_down",
       fireWithdrawalRate: "0.04",
       benchmarkMarketDataSource: "yahoo",
       uiMotionEnabled: false,
-      aiApiKey: "secret",
-      aiLocalCliEnabled: true,
     });
     expect(parseStoredAppSettings("not-json").fireWithdrawalRate).toBe("0.03");
+    expect(parseStoredAppSettings("not-json").themePalette).toBe("emerald");
   });
 
   it("parses yuan input after removing visual separators", () => {

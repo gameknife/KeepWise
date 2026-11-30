@@ -1,5 +1,4 @@
 use chrono::{Datelike, Local};
-use csv::ReaderBuilder;
 use rusqlite::{params, Connection};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -9,7 +8,7 @@ use tauri::AppHandle;
 use uuid::Uuid;
 
 use crate::ledger_db::resolve_ledger_db_path;
-use crate::rules_store::ensure_app_rules_dir_seeded;
+use crate::rules_store::load_merchant_map_from_db;
 use crate::wealth::{wealth_overview_query_at_db_path, WealthOverviewQueryRequest};
 
 const DEFAULT_FIRE_WITHDRAWAL_RATE: f64 = 0.04;
@@ -108,28 +107,16 @@ fn resolve_display_expense_category(
     }
 }
 
-fn load_merchant_category_overrides(app: &AppHandle) -> Result<HashMap<String, String>, String> {
-    let rules_dir = ensure_app_rules_dir_seeded(app)?;
-    let merchant_map_path = rules_dir.join("merchant_map.csv");
-    if !merchant_map_path.exists() {
-        return Ok(HashMap::new());
-    }
-    let mut reader = ReaderBuilder::new()
-        .flexible(true)
-        .from_path(&merchant_map_path)
-        .map_err(|e| format!("读取商户映射规则失败: {e}"))?;
+fn load_merchant_category_overrides_from_db(
+    db_path: &Path,
+) -> Result<HashMap<String, String>, String> {
+    let raw = load_merchant_map_from_db(db_path)?;
     let mut rows = HashMap::<String, String>::new();
-    for rec in reader.records() {
-        let record = rec.map_err(|e| format!("解析商户映射规则失败: {e}"))?;
-        let merchant_normalized = record.get(0).unwrap_or_default().trim();
-        let expense_category = record.get(1).unwrap_or_default().trim();
-        if merchant_normalized.is_empty() || expense_category.is_empty() {
-            continue;
+    for (merchant, (category, _)) in raw {
+        let key = normalize_merchant_key(&merchant);
+        if !key.is_empty() && !category.trim().is_empty() {
+            rows.insert(key, category.trim().to_string());
         }
-        rows.insert(
-            normalize_merchant_key(merchant_normalized),
-            expense_category.to_string(),
-        );
     }
     Ok(rows)
 }

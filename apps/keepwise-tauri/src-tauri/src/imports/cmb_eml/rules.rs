@@ -19,6 +19,7 @@ pub(super) fn normalize_merchant(text: &str) -> String {
     merchant
 }
 
+#[cfg(test)]
 pub(super) fn load_merchant_map(path: &Path) -> HashMap<String, (String, f64)> {
     let mut out = HashMap::new();
     let Ok(mut rdr) = csv::Reader::from_path(path) else {
@@ -46,6 +47,7 @@ pub(super) fn load_merchant_map(path: &Path) -> HashMap<String, (String, f64)> {
     out
 }
 
+#[cfg(test)]
 pub(super) fn load_category_rules(path: &Path) -> Vec<CategoryRule> {
     let mut out = Vec::new();
     let Ok(mut rdr) = csv::Reader::from_path(path) else {
@@ -88,6 +90,7 @@ pub(super) fn load_category_rules(path: &Path) -> Vec<CategoryRule> {
     out
 }
 
+#[cfg(test)]
 pub(super) fn parse_enabled_flag(raw: &str) -> bool {
     matches!(
         raw.trim().to_lowercase().as_str(),
@@ -95,6 +98,7 @@ pub(super) fn parse_enabled_flag(raw: &str) -> bool {
     )
 }
 
+#[cfg(test)]
 pub(super) fn load_analysis_exclusion_rules(path: &Path) -> Vec<AnalysisExclusionRule> {
     let mut out = Vec::new();
     let Ok(mut rdr) = csv::Reader::from_path(path) else {
@@ -349,6 +353,7 @@ pub(super) fn apply_analysis_exclusions(
     }
 }
 
+#[cfg(test)]
 pub(super) fn load_rules_bundle(
     rules_dir: &Path,
 ) -> (
@@ -361,4 +366,67 @@ pub(super) fn load_rules_bundle(
         load_category_rules(&rules_dir.join("category_rules.csv")),
         load_analysis_exclusion_rules(&rules_dir.join("analysis_exclusions.csv")),
     )
+}
+
+pub(super) fn load_rules_bundle_from_db(
+    db_path: &Path,
+) -> Result<
+    (
+        HashMap<String, (String, f64)>,
+        Vec<CategoryRule>,
+        Vec<AnalysisExclusionRule>,
+    ),
+    String,
+> {
+    let merchant_map = load_merchant_map_from_db(db_path)?;
+    let category_rules = load_category_rules_from_db(db_path)?
+        .into_iter()
+        .map(|r| CategoryRule {
+            priority: r.priority,
+            match_type: r.match_type,
+            pattern: r.pattern,
+            expense_category: r.expense_category,
+            confidence: r.confidence,
+        })
+        .collect::<Vec<_>>();
+    let exclusion_rules = load_exclusion_rules_from_db(db_path)?
+        .into_iter()
+        .filter(|r| r.enabled)
+        .map(|r| {
+            let min_text = r
+                .min_amount
+                .trim()
+                .strip_prefix('￥')
+                .unwrap_or(r.min_amount.trim())
+                .trim()
+                .to_string();
+            let max_text = r
+                .max_amount
+                .trim()
+                .strip_prefix('￥')
+                .unwrap_or(r.max_amount.trim())
+                .trim()
+                .to_string();
+            AnalysisExclusionRule {
+                rule_name: r.rule_name,
+                merchant_contains: r.merchant_contains,
+                description_contains: r.description_contains,
+                expense_category: r.expense_category,
+                min_amount_cents: if min_text.is_empty() {
+                    None
+                } else {
+                    parse_amount_text_to_cents(&min_text).ok()
+                },
+                max_amount_cents: if max_text.is_empty() {
+                    None
+                } else {
+                    parse_amount_text_to_cents(&max_text).ok()
+                },
+                start_date: r.start_date,
+                end_date: r.end_date,
+                reason: r.reason,
+            }
+        })
+        .collect::<Vec<_>>();
+    Ok((merchant_map, category_rules, exclusion_rules))
 }
