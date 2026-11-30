@@ -103,6 +103,7 @@ export function AnalysisExportSection({
   const initialState = useMemo(() => parseStoredExportState(defaultHideAmounts), [defaultHideAmounts]);
   const [year, setYear] = useState(currentYearText);
   const [wealthCurvePreset, setWealthCurvePreset] = useState(initialState.wealthCurvePreset);
+  const [exportWithdrawalRate, setExportWithdrawalRate] = useState(fireWithdrawalRate);
   const [profile, setProfile] = useState<AnalysisExportProfile>(initialState.profile);
   const [options, setOptions] = useState<AnalysisExportOptions>(initialState.options);
   const [noteVisibleKind, setNoteVisibleKind] = useState(initialState.noteVisibleKind);
@@ -116,13 +117,17 @@ export function AnalysisExportSection({
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [profileExpanded, setProfileExpanded] = useState(false);
 
+  useEffect(() => {
+    setExportWithdrawalRate(fireWithdrawalRate);
+  }, [fireWithdrawalRate]);
+
   const snapshotQuery = useAsyncQuery(
     queryAnalysisExportSnapshot,
     {
       year,
       wealth_curve_preset: wealthCurvePreset,
       include_consumption_detail: options.includeConsumptionDetail ? "true" : "false",
-      fire_withdrawal_rate: fireWithdrawalRate,
+      fire_withdrawal_rate: exportWithdrawalRate,
     },
   );
 
@@ -166,12 +171,12 @@ export function AnalysisExportSection({
           year,
           wealth_curve_preset: wealthCurvePreset,
           include_consumption_detail: options.includeConsumptionDetail ? "true" : "false",
-          fire_withdrawal_rate: fireWithdrawalRate,
+          fire_withdrawal_rate: exportWithdrawalRate,
         }),
         loadCatalogAndNotes(),
       ]);
     },
-    [year, wealthCurvePreset, options.includeConsumptionDetail, fireWithdrawalRate],
+    [year, wealthCurvePreset, options.includeConsumptionDetail, exportWithdrawalRate],
     { enabled: isActive, delayMs: 200 },
   );
 
@@ -224,7 +229,7 @@ export function AnalysisExportSection({
         year,
         wealth_curve_preset: wealthCurvePreset,
         include_consumption_detail: options.includeConsumptionDetail ? "true" : "false",
-        fire_withdrawal_rate: fireWithdrawalRate,
+        fire_withdrawal_rate: exportWithdrawalRate,
       });
     } catch (err) {
       setNotesError(toErrorMessage(err));
@@ -308,6 +313,15 @@ export function AnalysisExportSection({
               <option value="1y">近1年</option>
               <option value="3y">近3年</option>
               <option value="since_inception">成立以来</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>FIRE 安全提取率（SWR）</span>
+            <select value={exportWithdrawalRate} onChange={(e) => setExportWithdrawalRate(e.target.value)}>
+              <option value="0.03">3.0%（保守 · 33.3x）</option>
+              <option value="0.035">3.5%（稳健 · 28.6x）</option>
+              <option value="0.04">4.0%（经典 · 25.0x）</option>
+              <option value="0.05">5.0%（积极 · 20.0x）</option>
             </select>
           </label>
         </div>

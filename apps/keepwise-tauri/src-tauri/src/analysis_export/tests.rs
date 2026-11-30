@@ -69,6 +69,90 @@ fn snapshot_returns_structured_payload_for_empty_db() {
         .get("consumption")
         .and_then(|v| v.get("transactions"))
         .is_none());
+    assert!(payload
+        .get("consumption")
+        .and_then(|v| v.get("categories"))
+        .is_some());
+    assert!(payload.get("budget_items").is_some());
+    assert!(payload.get("budget_monthly_review").is_some());
+    assert!(payload.get("prior_year_summary").is_some());
+    assert!(payload
+        .pointer("/investment_returns/drawdowns/portfolio_since_inception")
+        .is_some());
+    assert_eq!(
+        payload.get("fire_withdrawal_rate").and_then(Value::as_str),
+        Some("0.04")
+    );
+    let _ = fs::remove_file(db_path);
+}
+
+#[test]
+fn snapshot_exports_fire_withdrawal_rate_and_budget_details_for_seeded_db() {
+    use crate::budget::{upsert_monthly_budget_item_at_db_path, MonthlyBudgetItemUpsertRequest};
+    use crate::record_mutations::{
+        upsert_manual_asset_valuation_at_db_path, ManualAssetValuationUpsertRequest,
+    };
+
+    let db_path = create_temp_test_db();
+    apply_all_migrations_for_test(&db_path);
+    upsert_manual_asset_valuation_at_db_path(
+        &db_path,
+        ManualAssetValuationUpsertRequest {
+            asset_class: Some("cash".into()),
+            snapshot_date: Some("2026-06-01".into()),
+            account_id: None,
+            account_name: Some("活期储蓄".into()),
+            value: Some("300000".into()),
+        },
+    )
+    .expect("seed cash");
+    upsert_monthly_budget_item_at_db_path(
+        &db_path,
+        MonthlyBudgetItemUpsertRequest {
+            id: None,
+            name: Some("生活开支".into()),
+            monthly_amount: Some("10000".into()),
+            sort_order: Some("10".into()),
+            is_active: Some("true".into()),
+        },
+    )
+    .expect("seed budget");
+
+    let payload = analysis_export_snapshot_at_db_path(
+        &db_path,
+        AnalysisExportRequest {
+            year: Some("2026".to_string()),
+            wealth_curve_preset: Some("since_inception".to_string()),
+            include_consumption_detail: Some("false".to_string()),
+            fire_withdrawal_rate: Some("0.03".to_string()),
+        },
+    )
+    .expect("snapshot");
+
+    assert_eq!(
+        payload
+            .pointer("/fire/withdrawal_rate_pct_text")
+            .and_then(Value::as_str),
+        Some("3.00%")
+    );
+    assert_eq!(
+        payload
+            .pointer("/fire/investable_assets/total_cents")
+            .and_then(Value::as_i64),
+        Some(30_000_000)
+    );
+    assert_eq!(
+        payload
+            .pointer("/fire/metrics/required_assets_cents")
+            .and_then(Value::as_i64),
+        Some(400_000_000)
+    );
+    assert!(payload
+        .pointer("/budget_items/rows")
+        .and_then(Value::as_array)
+        .map(|rows| rows.iter().any(|r| r.get("name").and_then(Value::as_str) == Some("生活开支")))
+        .unwrap_or(false));
+    let _ = fs::remove_file(db_path);
 }
 
 #[test]

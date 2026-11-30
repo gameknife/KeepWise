@@ -104,11 +104,11 @@ export function AssetValuationEditModal({
                 />
               </label>
               <label className="field field-span-full">
-                <span>{assetClass === "liability" ? "负债金额（元，填写正数）" : "资产估值（元）"}</span>
+                <span>{assetClass === "liability" ? "负债金额（元，填写正数或 0 表示结清）" : "资产估值（元，填 0 表示已变现清仓）"}</span>
                 <input
                   value={`${updateAssetForm.value ?? ""}`}
                   onChange={(e) => setUpdateAssetForm((s) => ({ ...s, value: e.target.value }))}
-                  placeholder="10000.00"
+                  placeholder="如 10000.00，清仓/结清填 0"
                   disabled={updateAssetBusy}
                 />
               </label>

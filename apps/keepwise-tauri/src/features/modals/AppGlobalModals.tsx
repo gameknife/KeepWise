@@ -1,5 +1,5 @@
 import { type Dispatch, type SetStateAction } from "react";
-import { formatCentsYuanText, maskAmountDisplayText } from "../../app/amountFormatting";
+import { formatCentsYuanText, formatRoundedAmount, maskAmountDisplayText } from "../../app/amountFormatting";
 import { makeEnterToQueryHandler, parseYuanInputToNumber } from "../../app/helpers";
 import { type AppSettings } from "../../types/app";
 import { type useAccountCatalogController } from "../accounts/useAccountCatalogController";
@@ -36,7 +36,7 @@ export function AppGlobalModals(props: {
   const investmentYuan = parseYuanInputToNumber(`${manualEntry.investmentForm.total_assets ?? ""}`);
   const investmentWan =
     investmentYuan !== null && Math.abs(investmentYuan) >= 100000
-      ? maskAmountDisplayText(`${(investmentYuan / 10000).toFixed(2)} 万`)
+      ? maskAmountDisplayText(`${formatRoundedAmount(investmentYuan / 10_000)} 万`)
       : "";
   const assetClass =
     manualEntry.assetForm.asset_class === "real_estate" || manualEntry.assetForm.asset_class === "liability"
@@ -55,7 +55,7 @@ export function AppGlobalModals(props: {
   const assetYuan = parseYuanInputToNumber(`${manualEntry.assetForm.value ?? ""}`);
   const assetWan =
     assetYuan !== null && Math.abs(assetYuan) >= 100000
-      ? maskAmountDisplayText(`${(assetYuan / 10000).toFixed(2)} 万`)
+      ? maskAmountDisplayText(`${formatRoundedAmount(assetYuan / 10_000)} 万`)
       : "";
 
   return (

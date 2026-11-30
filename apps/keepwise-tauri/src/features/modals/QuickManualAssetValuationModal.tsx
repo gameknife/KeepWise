@@ -130,10 +130,12 @@ export function QuickManualAssetValuationModal({
             <input
               value={`${quickManualAssetForm.value ?? ""}`}
               onChange={(e) => setQuickManualAssetForm((s) => ({ ...s, value: e.target.value }))}
-              placeholder="100000.00"
+              placeholder="如 100000.00，变现/结清填 0"
             />
             <div className="quick-manual-inline-hint-slot" aria-live="polite">
-              <div className="quick-manual-inline-hint">{quickManualAssetValueWanText ? `约 ${quickManualAssetValueWanText}` : ""}</div>
+              <div className="quick-manual-inline-hint">
+                {quickManualAssetValueWanText ? `约 ${quickManualAssetValueWanText}` : "可填 0 表示资产变现清仓或负债已结清"}
+              </div>
             </div>
           </label>
         </div>

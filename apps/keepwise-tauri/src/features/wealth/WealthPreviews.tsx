@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { sankey as d3Sankey, sankeyJustify, sankeyLinkHorizontal } from "d3-sankey";
+import { formatRoundedAmount } from "../../app/amountFormatting";
 import { isRecord, readArray, readNumber, readPath, readString } from "../../utils/value";
 
 type PreviewStatProps = {
@@ -135,12 +136,8 @@ function WealthStackedTrendChart({
   const compactYAxisLabel = (valueCents: number) => {
     const raw = formatCentsShort(valueCents);
     if (/\*/.test(raw)) return raw;
-    const abs = Math.abs(valueCents);
-    if (abs < 1_000_000) return raw;
-    const wan = valueCents / 1_000_000;
-    const absWan = Math.abs(wan);
-    const digits = absWan >= 1000 ? 0 : absWan >= 100 ? 1 : 2;
-    return `${wan.toFixed(digits)}万`;
+    if (Math.abs(valueCents) < 1_000_000 || ySpan / yTickCount < 1_000_000) return raw;
+    return `${formatRoundedAmount(valueCents / 1_000_000)}万`;
   };
 
   const baseMargin = { top: 14, right: 12, bottom: 42 };
@@ -203,7 +200,7 @@ function WealthStackedTrendChart({
   const formatSignedCentsShort = (valueCents: number) => {
     if (valueCents === 0) return "0";
     const text = formatCentsShort(Math.abs(valueCents));
-    if (text === "****") return text;
+    if (text === "****" || text === "0") return text;
     return valueCents > 0 ? `+${text}` : `-${text}`;
   };
 
@@ -452,9 +449,9 @@ function formatCentsCompactCny(cents: number | undefined, isAmountPrivacyMasked:
   if (isAmountPrivacyMasked()) return "****";
   const yuan = value / 100;
   const abs = Math.abs(yuan);
-  if (abs >= 100000000) return `${(yuan / 100000000).toFixed(2)}亿`;
-  if (abs >= 10000) return `${(yuan / 10000).toFixed(2)}万`;
-  return `${yuan.toFixed(2)}元`;
+  if (abs >= 100000000) return `${formatRoundedAmount(yuan / 100_000_000)}亿`;
+  if (abs >= 10000) return `${formatRoundedAmount(yuan / 10_000)}万`;
+  return `${formatRoundedAmount(yuan)}元`;
 }
 
 function WealthSankeyDiagram({

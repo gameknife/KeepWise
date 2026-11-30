@@ -7,13 +7,16 @@ use tauri::AppHandle;
 use crate::account_catalog::{query_account_catalog_at_db_path, AccountCatalogQueryRequest};
 use crate::account_notes::{query_account_notes_at_db_path, AccountNotesQueryRequest};
 use crate::budget::{
-    query_budget_overview_at_db_path, query_consumption_report_at_db_path,
-    query_fire_progress_at_db_path, query_salary_income_overview_at_db_path,
+    query_budget_monthly_review_at_db_path, query_budget_overview_at_db_path,
+    query_consumption_report_at_db_path, query_fire_progress_at_db_path,
+    query_monthly_budget_items_at_db_path, query_salary_income_overview_at_db_path,
     BudgetYearQueryRequest, ConsumptionReportQueryRequest, FireProgressQueryRequest,
+    MonthlyBudgetItemsQueryRequest,
 };
 use crate::investment::{
-    investment_return_query_at_db_path, investment_returns_query_at_db_path,
-    InvestmentReturnQueryRequest, InvestmentReturnsQueryRequest,
+    investment_curve_query_at_db_path, investment_return_query_at_db_path,
+    investment_returns_query_at_db_path, InvestmentCurveQueryRequest, InvestmentReturnQueryRequest,
+    InvestmentReturnsQueryRequest,
 };
 use crate::ledger_db::resolve_ledger_db_path;
 use crate::wealth::{
@@ -54,7 +57,6 @@ fn prune_consumption_detail(mut payload: Value) -> Value {
     if let Some(obj) = payload.as_object_mut() {
         obj.remove("transactions");
         obj.remove("merchants");
-        obj.remove("categories");
         obj.remove("all_expense_categories");
     }
     payload

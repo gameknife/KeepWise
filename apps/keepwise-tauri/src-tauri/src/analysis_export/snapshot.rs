@@ -1,5 +1,127 @@
 use super::*;
 
+fn compute_curve_drawdown_summary(curve_payload: &Value) -> Value {
+    let Some(rows) = curve_payload.get("rows").and_then(Value::as_array) else {
+        return json!({
+            "max_drawdown": Value::Null,
+            "max_drawdown_pct_text": "-",
+            "peak_date": Value::Null,
+            "trough_date": Value::Null,
+        });
+    };
+
+    let mut peak_nav: Option<(f64, String)> = None;
+    let mut max_dd = 0.0_f64;
+    let mut dd_peak_date: Option<String> = None;
+    let mut dd_trough_date: Option<String> = None;
+
+    for row in rows {
+        let Some(rate) = row.get("cumulative_return_rate").and_then(Value::as_f64) else {
+            continue;
+        };
+        if !rate.is_finite() {
+            continue;
+        }
+        let nav = 1.0 + rate;
+        if nav <= 0.0 {
+            continue;
+        }
+        let date = row
+            .get("snapshot_date")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+
+        match &peak_nav {
+            Some((peak_val, peak_dt)) if nav >= *peak_val => {
+                peak_nav = Some((nav, if date.is_empty() { peak_dt.clone() } else { date }));
+            }
+            Some((peak_val, peak_dt)) => {
+                let dd = (nav - *peak_val) / *peak_val;
+                if dd < max_dd {
+                    max_dd = dd;
+                    dd_peak_date = Some(peak_dt.clone());
+                    dd_trough_date = if date.is_empty() { None } else { Some(date) };
+                }
+            }
+            None => {
+                peak_nav = Some((nav, date));
+            }
+        }
+    }
+
+    if peak_nav.is_none() {
+        return json!({
+            "max_drawdown": Value::Null,
+            "max_drawdown_pct_text": "-",
+            "peak_date": Value::Null,
+            "trough_date": Value::Null,
+        });
+    }
+
+    let rounded = (max_dd * 100_000_000.0).round() / 100_000_000.0;
+    json!({
+        "max_drawdown": rounded,
+        "max_drawdown_pct_text": format!("{:.2}%", max_dd * 100.0),
+        "peak_date": dd_peak_date,
+        "trough_date": dd_trough_date,
+    })
+}
+
+fn build_prior_year_summary(db_path: &Path, year_str: &str) -> Value {
+    let Ok(year_num) = year_str.parse::<i32>() else {
+        return json!({});
+    };
+    let prev_year = (year_num - 1).to_string();
+    let prev_income = query_salary_income_overview_at_db_path(
+        db_path,
+        BudgetYearQueryRequest {
+            year: Some(prev_year.clone()),
+        },
+    )
+    .ok();
+    let prev_consumption = query_consumption_report_at_db_path(
+        db_path,
+        ConsumptionReportQueryRequest {
+            year: Some(prev_year.clone()),
+        },
+    )
+    .ok();
+
+    let prev_income_total_cents = prev_income
+        .as_ref()
+        .and_then(|v| v.pointer("/summary/total_income_cents"))
+        .and_then(Value::as_i64);
+    let prev_salary_total_cents = prev_income
+        .as_ref()
+        .and_then(|v| v.pointer("/summary/salary_total_cents"))
+        .and_then(Value::as_i64);
+    let prev_months_with_salary = prev_income
+        .as_ref()
+        .and_then(|v| v.pointer("/summary/months_with_salary"))
+        .and_then(Value::as_i64);
+    let prev_consumption_total_cents = prev_consumption
+        .as_ref()
+        .and_then(|v| v.get("consumption_total_value"))
+        .and_then(Value::as_f64)
+        .map(|v| (v * 100.0).round() as i64);
+    let prev_consumption_months = prev_consumption
+        .as_ref()
+        .and_then(|v| v.get("months"))
+        .and_then(Value::as_array)
+        .map(Vec::len)
+        .unwrap_or(0);
+
+    json!({
+        "year": prev_year,
+        "total_income_cents": prev_income_total_cents,
+        "salary_total_cents": prev_salary_total_cents,
+        "months_with_salary": prev_months_with_salary,
+        "consumption_total_cents": prev_consumption_total_cents,
+        "consumption_month_count": prev_consumption_months,
+    })
+}
+
 pub fn analysis_export_snapshot_at_db_path(
     db_path: &Path,
     req: AnalysisExportRequest,
@@ -74,19 +196,42 @@ pub fn analysis_export_snapshot_at_db_path(
         )
     };
 
-    let accounts_since_inception = safe_payload(
-        "accounts_since_inception",
-        investment_returns_query_at_db_path(
+    let portfolio_drawdown = |preset: &str| {
+        match investment_curve_query_at_db_path(
             db_path,
-            InvestmentReturnsQueryRequest {
-                preset: Some("since_inception".to_string()),
+            InvestmentCurveQueryRequest {
+                account_id: PORTFOLIO_ACCOUNT_ID.to_string(),
+                preset: Some(preset.to_string()),
                 from_date: None,
                 to_date: None,
-                keyword: None,
-                limit: Some(500),
+                benchmark_source: None,
             },
-        ),
-    );
+        ) {
+            Ok(curve) => compute_curve_drawdown_summary(&curve),
+            Err(_) => json!({
+                "max_drawdown": Value::Null,
+                "max_drawdown_pct_text": "-",
+                "peak_date": Value::Null,
+                "trough_date": Value::Null,
+            }),
+        }
+    };
+
+    let accounts_returns = |preset: &str| {
+        safe_payload(
+            &format!("accounts_{preset}"),
+            investment_returns_query_at_db_path(
+                db_path,
+                InvestmentReturnsQueryRequest {
+                    preset: Some(preset.to_string()),
+                    from_date: None,
+                    to_date: None,
+                    keyword: None,
+                    limit: Some(500),
+                },
+            ),
+        )
+    };
 
     let fire_req = FireProgressQueryRequest {
         year: Some(year.clone()),
@@ -127,12 +272,33 @@ pub fn analysis_export_snapshot_at_db_path(
             "portfolio_1y": portfolio_return("1y"),
             "portfolio_3y": portfolio_return("3y"),
             "portfolio_since_inception": portfolio_return("since_inception"),
-            "accounts_since_inception": accounts_since_inception,
+            "drawdowns": {
+                "portfolio_ytd": portfolio_drawdown("ytd"),
+                "portfolio_1y": portfolio_drawdown("1y"),
+                "portfolio_3y": portfolio_drawdown("3y"),
+                "portfolio_since_inception": portfolio_drawdown("since_inception"),
+            },
+            "accounts_ytd": accounts_returns("ytd"),
+            "accounts_1y": accounts_returns("1y"),
+            "accounts_since_inception": accounts_returns("since_inception"),
         },
         "fire": safe_payload("fire", query_fire_progress_at_db_path(db_path, fire_req)),
         "budget_overview": safe_payload(
             "budget_overview",
             query_budget_overview_at_db_path(
+                db_path,
+                BudgetYearQueryRequest {
+                    year: Some(year.clone()),
+                },
+            ),
+        ),
+        "budget_items": safe_payload(
+            "budget_items",
+            query_monthly_budget_items_at_db_path(db_path, MonthlyBudgetItemsQueryRequest {}),
+        ),
+        "budget_monthly_review": safe_payload(
+            "budget_monthly_review",
+            query_budget_monthly_review_at_db_path(
                 db_path,
                 BudgetYearQueryRequest {
                     year: Some(year.clone()),
@@ -148,6 +314,7 @@ pub fn analysis_export_snapshot_at_db_path(
                 },
             ),
         ),
+        "prior_year_summary": build_prior_year_summary(db_path, &year),
         "consumption": consumption,
         "account_catalog": safe_payload(
             "account_catalog",

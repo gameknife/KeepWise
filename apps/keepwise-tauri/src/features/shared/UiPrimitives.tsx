@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import DatePicker from "react-datepicker";
+import { formatRoundedAmount } from "../../app/amountFormatting";
 import { type AccountCatalogPayload } from "../../api/desktop";
 import { isRecord, readArray } from "../../utils/value";
 
@@ -362,14 +363,8 @@ export function LineAreaChart({
     const raw = formattedValue(value);
     if (/\*/.test(raw)) return raw;
     if (/%/.test(raw)) return raw;
-    const abs = Math.abs(value);
-    // Monetary series are passed in cents; when >= 1,000,000 cents (10,000 yuan),
-    // compact y-axis labels to "万" to save horizontal space for plotting area.
-    if (abs < 1_000_000) return raw;
-    const wan = value / 1_000_000;
-    const absWan = Math.abs(wan);
-    const digits = absWan >= 1000 ? 0 : absWan >= 100 ? 1 : 2;
-    return `${wan.toFixed(digits)}万`;
+    if (Math.abs(value) < 1_000_000 || ySpan / yTickCount < 1_000_000) return raw;
+    return `${formatRoundedAmount(value / 1_000_000)}万`;
   };
 
   const baseMargin = { top: 14, right: 12, bottom: 42 };

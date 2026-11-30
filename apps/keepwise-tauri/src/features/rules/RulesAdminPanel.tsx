@@ -20,7 +20,7 @@ import {
   type MerchantMapUpsertRequest,
   type RulesQueryPayload,
 } from "../../api/desktop";
-import { maskAmountDisplayText } from "../../app/amountFormatting";
+import { formatCentsShort, formatRoundedAmount, maskAmountDisplayText } from "../../app/amountFormatting";
 import { toErrorMessage } from "../../app/requestBuilders";
 import { type BoolString } from "../../types/app";
 import { isRecord, readArray } from "../../utils/value";
@@ -426,10 +426,10 @@ export function RulesAdminPanel({ onRulesChanged }: { onRulesChanged?: () => voi
                   const merchant = String(row.merchant_normalized ?? "-");
                   const suggested = String(row.suggested_expense_category ?? "");
                   const amount =
-                    typeof row.total_amount_yuan === "string"
-                      ? maskAmountDisplayText(row.total_amount_yuan)
-                      : typeof row.total_amount_cents === "number"
-                        ? maskAmountDisplayText((row.total_amount_cents / 100).toFixed(2))
+                    typeof row.total_amount_cents === "number"
+                      ? formatCentsShort(row.total_amount_cents)
+                      : typeof row.total_amount_yuan === "string"
+                        ? maskAmountDisplayText(formatRoundedAmount(Number.parseFloat(row.total_amount_yuan)))
                         : "-";
                   return (
                     <tr key={`${merchant}-${idx}`}>

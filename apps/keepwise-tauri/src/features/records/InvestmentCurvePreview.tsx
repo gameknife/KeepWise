@@ -142,10 +142,10 @@ export function InvestmentCurvePreview({
     }
     return Math.abs(worstDrawdown);
   })();
-  const maxDrawdownText = `${(maxDrawdownRatio * 100).toFixed(2)}%`;
+  const maxDrawdownText = formatRatePct(maxDrawdownRatio);
   const maxDrawdownTone: "default" | "good" | "warn" =
     maxDrawdownRatio >= 0.2 ? "warn" : maxDrawdownRatio <= 0.05 ? "good" : "default";
-  const formatSignedFlow = (cents: number) => `${cents > 0 ? "+" : ""}${formatCentsShort(cents)} 元`;
+  const formatSignedFlow = (cents: number) => `${cents >= 50 ? "+" : ""}${formatCentsShort(cents)} 元`;
   const assetTransferMarkers = rows
     .map((r) => {
       const label = typeof r.snapshot_date === "string" ? r.snapshot_date : "";
@@ -254,9 +254,9 @@ export function InvestmentCurvePreview({
               series: visibleReturnComparisonSeries,
               color: "#d97706",
               valueFormatter: (v: number) => `${(v * 100).toFixed(1)}%`,
-              tooltipFormatter: (p: { label: string; value: number }) => `${p.label} · ${(p.value * 100).toFixed(2)}%`,
+              tooltipFormatter: (p: { label: string; value: number }) => `${p.label} · ${formatRatePct(p.value)}`,
              multiTooltipFormatter: ({ value }: { label: string; seriesLabel: string; value: number }) =>
-               `${(value * 100).toFixed(2)}%`,
+               formatRatePct(value),
            };
 
   return (
@@ -332,7 +332,7 @@ export function InvestmentCurvePreview({
                         style={series.dashed ? { borderTopColor: series.color } : { backgroundColor: series.color }}
                       />
                       <span>{series.label}</span>
-                      <strong>{lastPoint ? `${(lastPoint.value * 100).toFixed(2)}%` : "-"}</strong>
+                      <strong>{formatRatePct(lastPoint?.value)}</strong>
                     </>
                   );
                   return (

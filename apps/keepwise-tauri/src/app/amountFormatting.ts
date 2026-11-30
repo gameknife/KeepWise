@@ -2,6 +2,7 @@ import { type GainLossColorScheme } from "../types/app";
 
 let amountPrivacyMaskedGlobal = false;
 let gainLossColorSchemeGlobal: GainLossColorScheme = "cn_red_up_green_down";
+const DISPLAY_AMOUNT = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 });
 
 export function configureAmountFormatting({
   amountPrivacyMasked,
@@ -61,21 +62,20 @@ export function isLikelyAmountJsonKey(key: string): boolean {
   return /(?:_cents|_yuan)$/i.test(key);
 }
 
+export function formatRoundedAmount(value?: number): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "-";
+  return DISPLAY_AMOUNT.format(Math.abs(value) < 0.5 ? 0 : value);
+}
+
 export function formatCentsShort(cents?: number): string {
-  if (typeof cents !== "number" || !Number.isFinite(cents)) return "-";
-  return maskAmountDisplayText(
-    (cents / 100).toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }),
-  );
+  return maskAmountDisplayText(formatCentsYuanText(cents));
 }
 
 export function formatSignedDeltaCentsShort(cents?: number): string {
   if (typeof cents !== "number" || !Number.isFinite(cents)) return "-";
   const base = formatCentsShort(cents);
   if (base === "-") return base;
-  return cents > 0 ? `+${base}` : base;
+  return cents >= 50 ? `+${base}` : base;
 }
 
 export function formatCentsInputValue(cents?: number): string {
@@ -88,15 +88,8 @@ export function formatRatePct(rate?: number): string {
   return `${(rate * 100).toFixed(2)}%`;
 }
 
-export function formatPct(value?: number): string {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "-";
-  return `${(value * 100).toFixed(2)}%`;
-}
+export const formatPct = formatRatePct;
 
 export function formatCentsYuanText(valueCents?: number): string {
-  if (typeof valueCents !== "number" || !Number.isFinite(valueCents)) return "-";
-  return (valueCents / 100).toLocaleString("zh-CN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return formatRoundedAmount(typeof valueCents === "number" ? valueCents / 100 : undefined);
 }

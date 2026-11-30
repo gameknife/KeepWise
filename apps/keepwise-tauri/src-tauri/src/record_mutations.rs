@@ -497,8 +497,8 @@ pub fn upsert_manual_asset_valuation_at_db_path(
         account_name_input
     };
     let value_cents = parse_amount_to_cents(req.value.unwrap_or_else(|| "0".to_string()).as_str())?;
-    if value_cents <= 0 {
-        return Err("资产金额必须大于 0".to_string());
+    if value_cents < 0 {
+        return Err("资产金额不能为负数".to_string());
     }
 
     let mut conn = Connection::open(db_path).map_err(|e| format!("打开数据库失败: {e}"))?;
@@ -586,8 +586,8 @@ pub fn update_asset_valuation_at_db_path(
         account_name_input
     };
     let value_cents = parse_amount_to_cents(req.value.unwrap_or_else(|| "0".to_string()).as_str())?;
-    if value_cents <= 0 {
-        return Err("资产金额必须大于 0".to_string());
+    if value_cents < 0 {
+        return Err("资产金额不能为负数".to_string());
     }
 
     let mut conn = Connection::open(db_path).map_err(|e| format!("打开数据库失败: {e}"))?;
@@ -788,5 +788,104 @@ mod tests {
         assert_eq!(parse_amount_to_cents("-0.01").unwrap(), -1);
         assert!(parse_amount_to_cents("1.001").is_err());
         assert!(normalize_date("2026-02-30").is_err());
+    }
+
+    #[test]
+    fn asset_valuation_zero_supports_liquidation_without_distorting_wealth_curve() {
+        use crate::wealth::{
+            wealth_curve_query_at_db_path, wealth_overview_query_at_db_path,
+            WealthCurveQueryRequest, WealthOverviewQueryRequest,
+        };
+
+        let db_path = create_temp_test_db();
+        apply_all_migrations_for_test(&db_path);
+
+        let re_open = upsert_manual_asset_valuation_at_db_path(
+            &db_path,
+            ManualAssetValuationUpsertRequest {
+                asset_class: Some("real_estate".into()),
+                snapshot_date: Some("2025-01-01".into()),
+                account_id: None,
+                account_name: Some("自住房产".into()),
+                value: Some("2000000".into()),
+            },
+        )
+        .unwrap();
+        let re_account_id = re_open["account_id"].as_str().unwrap().to_string();
+
+        // 变现当天：房产估值归 0，现金账户到账 205 万
+        upsert_manual_asset_valuation_at_db_path(
+            &db_path,
+            ManualAssetValuationUpsertRequest {
+                asset_class: Some("real_estate".into()),
+                snapshot_date: Some("2026-06-01".into()),
+                account_id: Some(re_account_id.clone()),
+                account_name: None,
+                value: Some("0".into()),
+            },
+        )
+        .unwrap();
+        upsert_manual_asset_valuation_at_db_path(
+            &db_path,
+            ManualAssetValuationUpsertRequest {
+                asset_class: Some("cash".into()),
+                snapshot_date: Some("2026-06-01".into()),
+                account_id: None,
+                account_name: Some("招行储蓄".into()),
+                value: Some("2050000".into()),
+            },
+        )
+        .unwrap();
+
+        // 负数依然被拒绝
+        let neg_err = upsert_manual_asset_valuation_at_db_path(
+            &db_path,
+            ManualAssetValuationUpsertRequest {
+                asset_class: Some("cash".into()),
+                snapshot_date: Some("2026-06-02".into()),
+                account_id: None,
+                account_name: Some("招行储蓄".into()),
+                value: Some("-100".into()),
+            },
+        );
+        assert!(neg_err.is_err());
+
+        let curve = wealth_curve_query_at_db_path(
+            &db_path,
+            WealthCurveQueryRequest {
+                preset: Some("since_inception".into()),
+                from_date: None,
+                to_date: None,
+                include_investment: Some("true".into()),
+                include_cash: Some("true".into()),
+                include_real_estate: Some("true".into()),
+                include_liability: Some("true".into()),
+            },
+        )
+        .unwrap();
+        let rows = curve["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["real_estate_total_cents"], 200_000_000);
+        assert_eq!(rows[0]["wealth_total_cents"], 200_000_000);
+        assert_eq!(rows[1]["real_estate_total_cents"], 0);
+        assert_eq!(rows[1]["cash_total_cents"], 205_000_000);
+        assert_eq!(rows[1]["wealth_net_growth_cents"], 5_000_000);
+
+        let overview = wealth_overview_query_at_db_path(
+            &db_path,
+            WealthOverviewQueryRequest {
+                as_of_date: Some("2026-06-01".into()),
+                include_investment: Some("true".into()),
+                include_cash: Some("true".into()),
+                include_real_estate: Some("true".into()),
+                include_liability: Some("true".into()),
+            },
+        )
+        .unwrap();
+        assert_eq!(overview["summary"]["real_estate_total_cents"], 0);
+        assert_eq!(overview["summary"]["cash_total_cents"], 205_000_000);
+        assert_eq!(overview["summary"]["net_asset_total_cents"], 205_000_000);
+
+        let _ = fs::remove_file(db_path);
     }
 }
