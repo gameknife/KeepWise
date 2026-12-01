@@ -32,6 +32,9 @@ env:
   # lipo-merges the main one for universal builds, so these are pre-merged on macOS.
   EXTRA_BINS: kw_baseline_diff
   RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  # Update signing key (keep-tauri-core verifies against the matching public key).
+  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 jobs:
   build:
     name: Build ${{ matrix.platform }}
@@ -97,6 +100,7 @@ jobs:
         run: |
           npx tauri build --no-bundle -- --bin "$BIN_NAME"
           cp "src-tauri/target/release/$BIN_NAME.exe" "$GITHUB_WORKSPACE/dist/$APP_NAME-windows-x64.exe"
+          npx tauri signer sign "$GITHUB_WORKSPACE/dist/$APP_NAME-windows-x64.exe"
 
       - name: Build macOS universal dmg
         if: matrix.platform == 'macos'
@@ -115,11 +119,17 @@ jobs:
             --config '{"bundle":{"active":true,"macOS":{"signingIdentity":"-"}}}'
           dmg="$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -1)"
           cp "$dmg" "$GITHUB_WORKSPACE/dist/$APP_NAME-macos-universal.dmg"
+          # In-place update payload: the .app bundle as a signed tarball.
+          bundle_dir="src-tauri/target/universal-apple-darwin/release/bundle/macos"
+          app="$(cd "$bundle_dir" && ls -d *.app | head -1)"
+          tar -C "$bundle_dir" -czf "$GITHUB_WORKSPACE/dist/$APP_NAME-macos-universal.app.tar.gz" "$app"
+          npx tauri signer sign "$GITHUB_WORKSPACE/dist/$APP_NAME-macos-universal.app.tar.gz"
 
       - name: Checksums
         working-directory: dist
         run: |
-          for f in *; do
+          for f in *.exe *.dmg; do
+            [ -e "$f" ] || continue
             if command -v sha256sum >/dev/null; then sha256sum "$f"; else shasum -a 256 "$f"; fi > "$f.sha256"
           done
           ls -l
@@ -142,6 +152,31 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Write update manifest
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime
+          repo, tag, app = os.environ["REPO"], os.environ["RELEASE_TAG"], os.environ["APP_NAME"]
+          base = f"https://github.com/{repo}/releases/download/{tag}"
+          def entry(asset):
+              with open(f"dist/{asset}.sig") as f:
+                  return {"url": f"{base}/{asset}", "signature": f.read().strip()}
+          manifest = {
+              "version": tag.lstrip("v"),
+              "notes_url": f"https://github.com/{repo}/releases/tag/{tag}",
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": {
+                  "windows-x86_64": entry(f"{app}-windows-x64.exe"),
+                  "darwin-universal": entry(f"{app}-macos-universal.app.tar.gz"),
+              },
+          }
+          with open("dist/latest.json", "w") as f:
+              json.dump(manifest, f, indent=2)
+          print(json.dumps(manifest, indent=2))
+          PY
+
       - name: Write release notes
         run: |
           cat > notes.md <<'EOF'
@@ -151,6 +186,8 @@ jobs:
           |---|---|
           | Windows 10/11 (x64) | `*-windows-x64.exe` — 免安装，双击运行 / portable, just run it |
           | macOS 11+ (Apple Silicon & Intel) | `*-macos-universal.dmg` |
+
+          应用内置自动更新：有新版本时会在启动后提示，点「更新并重启」即可。/ Built-in updates: the app offers new versions on launch.
 
           **macOS 首次打开 / First launch on macOS**：应用暂未经过 Apple 公证。把应用拖进「应用程序」后，在 Finder 中右键点击应用 →「打开」；
           如仍提示“已损坏”，在终端执行 `xattr -cr /Applications/KeepWise.app`。

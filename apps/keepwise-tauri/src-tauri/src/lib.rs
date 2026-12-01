@@ -31,6 +31,7 @@ pub use wealth::{
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            keep_tauri_core::updater::init(app, "gameknife/KeepWise");
             use tauri::Manager;
             if let Some(window) = app.get_webview_window("main") {
                 #[cfg(target_os = "windows")]
@@ -43,6 +44,9 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
+            keep_tauri_core::updater::keep_update_check,
+            keep_tauri_core::updater::keep_update_install,
+            keep_tauri_core::updater::keep_update_open_notes,
             ledger_db::ledger_db_status,
             ledger_db::ledger_db_import_from_path,
             ledger_db::ledger_db_export_to_path,
