@@ -140,7 +140,7 @@ npx tauri android build
 
 | 产品 | 定位 | 默认色板 | 平台 | 仓库 |
 | :--- | :--- | :--- | :--- | :--- |
-| **知序 · KeepDesk** | 一屏个人工作台（项目 / 服务 / 行情 / 资讯） | 极光蓝调 (`cobalt`) | 纯桌面 App | [gameknife/personal-dashboard](https://github.com/gameknife/personal-dashboard) |
+| **知序 · KeepDesk** | 一屏个人工作台（项目 / 服务 / 行情 / 资讯） | 极光蓝调 (`cobalt`) | 纯桌面 App | [gameknife/KeepDesk](https://github.com/gameknife/KeepDesk) |
 | **知衡 · KeepWise** | 个人资产与财富管理 | 翡翠私行 (`emerald`) | 桌面 + Android | [gameknife/KeepWise](https://github.com/gameknife/KeepWise) |
-| **知律 · KeepPace** | 个人健康手记（Fitbit / Google Health） | 森系苔绿 (`sage`) | 桌面 + Android | [gameknife/PersonalHealth](https://github.com/gameknife/PersonalHealth) |
+| **知律 · KeepPace** | 个人健康手记（Fitbit / Google Health） | 森系苔绿 (`sage`) | 桌面 + Android | [gameknife/KeepPace](https://github.com/gameknife/KeepPace) |
 | **Keep Suite Kit** | 共享品牌资产、Design Tokens、UI 与 COS 同步引擎 | 4 套共享色板 | 跨工程共享 | [gameknife/keep-suite-kit](https://github.com/gameknife/keep-suite-kit) |
