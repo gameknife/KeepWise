@@ -28,6 +28,9 @@ env:
   REPO_DIR: KeepWise
   APP_DIR: KeepWise/apps/keepwise-tauri
   BIN_NAME: appskeepwise-tauri
+  # Developer-only binaries in the crate. Tauri bundles every bin target but only
+  # lipo-merges the main one for universal builds, so these are pre-merged on macOS.
+  EXTRA_BINS: kw_baseline_diff
   RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
 jobs:
   build:
@@ -99,6 +102,15 @@ jobs:
         if: matrix.platform == 'macos'
         working-directory: ${{ env.APP_DIR }}
         run: |
+          for bin in $EXTRA_BINS; do
+            for arch in aarch64-apple-darwin x86_64-apple-darwin; do
+              cargo build --release --manifest-path src-tauri/Cargo.toml --bin "$bin" --target "$arch"
+            done
+            mkdir -p src-tauri/target/universal-apple-darwin/release
+            lipo -create -output "src-tauri/target/universal-apple-darwin/release/$bin" \
+              "src-tauri/target/aarch64-apple-darwin/release/$bin" \
+              "src-tauri/target/x86_64-apple-darwin/release/$bin"
+          done
           npx tauri build --target universal-apple-darwin --bundles dmg \
             --config '{"bundle":{"active":true,"macOS":{"signingIdentity":"-"}}}'
           dmg="$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -1)"
