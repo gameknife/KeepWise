@@ -13,7 +13,7 @@
         <p class="hero-subtitle">{{ t.subtitle }}</p>
 
         <div class="hero-actions">
-          <a :href="downloadHref" :target="meta.hasRelease ? '_blank' : undefined" rel="noreferrer" class="btn btn-primary">
+          <a :href="withBase(prefix + '#download')" class="btn btn-primary">
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
               <polyline points="7 10 12 15 17 10" />
@@ -49,11 +49,7 @@ import { zhCN, enUS } from '../i18n'
 const { lang } = useData()
 const isEn = computed(() => lang.value === 'en-US')
 const t = computed(() => (isEn.value ? enUS.hero : zhCN.hero))
-const meta = computed(() => (isEn.value ? enUS.meta : zhCN.meta))
 const prefix = computed(() => (isEn.value ? '/en/' : '/'))
-const downloadHref = computed(() =>
-  meta.value.hasRelease ? meta.value.releasesUrl : withBase(prefix.value + '#download')
-)
 </script>
 
 <style scoped>

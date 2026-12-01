@@ -6,21 +6,33 @@
         <h2 class="cta-title">{{ t.title }}</h2>
         <p class="cta-desc">{{ t.desc }}</p>
 
-        <div class="cta-actions">
-          <a v-if="meta.hasRelease" :href="meta.releasesUrl" target="_blank" rel="noreferrer" class="btn btn-primary">
-            {{ t.download }}
+        <div v-if="meta.hasRelease" class="cta-actions">
+          <a :href="winUrl" class="btn btn-primary btn-download">
+            <svg class="os-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M3 5.1 10.4 4v7.2H3zM11.3 3.9 21 2.5v8.7h-9.7zM3 12.1h7.4v7.2L3 18.2zM11.3 12.1H21v8.7l-9.7-1.4z" />
+            </svg>
+            <span>
+              <span class="btn-label">{{ t.downloadWin }}</span>
+              <span class="btn-sub">{{ t.downloadWinSub }}</span>
+            </span>
           </a>
-          <a :href="withBase(t.guideHref)" class="btn" :class="meta.hasRelease ? 'btn-secondary' : 'btn-primary'">
-            {{ t.guide }}
-          </a>
-          <a :href="meta.repoUrl" target="_blank" rel="noreferrer" class="btn btn-secondary">
-            {{ t.source }}
+          <a :href="macUrl" class="btn btn-primary btn-download">
+            <svg class="os-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.73 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.23 1.18-2.42 1.2-2.48-.03-.01-2.3-.88-2.32-3.5zM14.2 6.13c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.67-.92 2.66.97.08 1.96-.49 2.56-1.21z" />
+            </svg>
+            <span>
+              <span class="btn-label">{{ t.downloadMac }}</span>
+              <span class="btn-sub">{{ t.downloadMacSub }}</span>
+            </span>
           </a>
         </div>
 
-        <ul class="cta-platforms">
-          <li v-for="p in t.platforms" :key="p">{{ p }}</li>
-        </ul>
+        <div class="cta-links">
+          <a v-if="meta.hasRelease" :href="meta.releasesUrl" target="_blank" rel="noreferrer">{{ t.allReleases }}</a>
+          <a :href="withBase(t.guideHref)" :class="{ 'btn btn-primary': !meta.hasRelease }">{{ t.guide }}</a>
+          <a :href="meta.repoUrl" target="_blank" rel="noreferrer">{{ t.source }}</a>
+        </div>
+
         <p class="cta-note">{{ meta.hasRelease ? t.note : t.noteNoRelease }}</p>
       </div>
     </div>
@@ -36,6 +48,9 @@ const { lang } = useData()
 const isEn = computed(() => lang.value === 'en-US')
 const t = computed(() => (isEn.value ? enUS.getApp : zhCN.getApp))
 const meta = computed(() => (isEn.value ? enUS.meta : zhCN.meta))
+const latest = computed(() => `${meta.value.repoUrl}/releases/latest/download/${meta.value.appName}`)
+const winUrl = computed(() => `${latest.value}-windows-x64.exe`)
+const macUrl = computed(() => `${latest.value}-macos-universal.dmg`)
 </script>
 
 <style scoped>
@@ -125,24 +140,51 @@ const meta = computed(() => (isEn.value ? enUS.meta : zhCN.meta))
   transform: translateY(-1px);
 }
 
-.cta-platforms {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 10px;
+.btn-download {
+  gap: 12px;
+  padding: 12px 22px 12px 18px;
+  text-align: left;
+  min-width: 210px;
+}
+
+.os-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.btn-label {
+  display: block;
+  font-size: 0.98rem;
+  line-height: 1.25;
+}
+
+.btn-sub {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 500;
+  opacity: 0.82;
+}
+
+.cta-links {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  align-items: center;
+  gap: 8px 24px;
+  font-size: 0.9rem;
 }
 
-.cta-platforms li {
-  font-size: 0.8rem;
-  color: var(--vp-c-text-2);
-  background: var(--vp-c-bg-alt);
-  border: 1px solid var(--vp-c-border);
-  border-radius: 999px;
-  padding: 4px 12px;
+.cta-links a:not(.btn) {
+  color: var(--ks-accent-strong);
+  font-weight: 600;
+  text-decoration: none;
 }
+
+.cta-links a:not(.btn):hover {
+  text-decoration: underline;
+}
+
 
 .cta-note {
   font-size: 0.84rem;
