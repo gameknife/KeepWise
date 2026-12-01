@@ -115,7 +115,7 @@ jobs:
               "src-tauri/target/aarch64-apple-darwin/release/$bin" \
               "src-tauri/target/x86_64-apple-darwin/release/$bin"
           done
-          npx tauri build --target universal-apple-darwin --bundles dmg \
+          npx tauri build --target universal-apple-darwin --bundles app,dmg \
             --config '{"bundle":{"active":true,"macOS":{"signingIdentity":"-"}}}'
           dmg="$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -1)"
           cp "$dmg" "$GITHUB_WORKSPACE/dist/$APP_NAME-macos-universal.dmg"
