@@ -195,11 +195,17 @@ function App() {
       <DesktopTitlebar isMobileMode={isMobileMode} />
       <div className={`workspace-layout ${!isMobileMode && sidebarCollapsed ? "sidebar-collapsed" : ""} ${appSettings.uiMotionEnabled ? "" : "motion-disabled"}`}>
         {isMobileMode ? (
-          <MobileWorkspaceHeader tab={mobileTabMeta} onBack={goMobileHome} tools={workspaceTools} />
+          <MobileWorkspaceHeader
+            tab={mobileTabMeta}
+            resolvedTheme={resolvedTheme}
+            onBack={goMobileHome}
+            tools={workspaceTools}
+          />
         ) : (
           <WorkspaceSidebar
             sidebarCollapsed={sidebarCollapsed}
             setSidebarCollapsed={setSidebarCollapsed}
+            resolvedTheme={resolvedTheme}
             tabs={PRODUCT_TABS}
             activeTab={activeTab}
             onOpenQuickEntry={manualEntryController.openInvestment}

@@ -428,6 +428,91 @@
   --shadow-pill: inset 0 1px 0 rgba(255, 255, 255, 0.085);
 }
 
+/* ── 森系苔绿 (Sage · Keep Suite Shared) · Light ── */
+:root[data-palette="sage"][data-theme="light"] {
+  --bg-canvas: #f4f6f1;
+  --bg-ambient:
+    radial-gradient(880px 400px at 14% -8%, rgba(74, 134, 92, 0.095), transparent 62%),
+    radial-gradient(640px 340px at 90% 4%, rgba(140, 122, 173, 0.055), transparent 58%);
+  --bg-sidebar: #fafbf7;
+  --bg-surface: #fdfefa;
+  --bg-surface-elevated: #fdfefa;
+  --bg-surface-subtle: #f1f5eb;
+  --bg-surface-hover: #e8efe0;
+  --bg-segmented: #e7ede0;
+  --bg-segmented-active: #fdfefa;
+  --bg-input: #fdfefa;
+
+  --border-subtle: rgba(45, 74, 54, 0.095);
+  --border-strong: rgba(45, 74, 54, 0.18);
+  --border-hairline: rgba(45, 74, 54, 0.065);
+
+  --text-primary: #20332a;
+  --text-secondary: #4f6457;
+  --text-muted: #768879;
+
+  --kw-accent-rgb: 77, 141, 96;
+  --kw-accent: #4d8d60;
+  --kw-accent-strong: #326644;
+  --kw-accent-soft: rgba(77, 141, 96, 0.11);
+  --kw-accent-border: rgba(77, 141, 96, 0.28);
+  --kw-accent-text: #326644;
+
+  --cta-bg: linear-gradient(135deg, #4d8d60 0%, #326644 100%);
+  --cta-shadow: 0 6px 16px -4px rgba(50, 102, 68, 0.36);
+
+  --hero-bg: linear-gradient(135deg, #ebf3e8 0%, #dfecdc 52%, #f2f7ee 100%);
+  --hero-border: rgba(77, 141, 96, 0.24);
+  --hero-text: #1c3525;
+  --hero-muted: #4b6755;
+  --hero-badge-bg: rgba(77, 141, 96, 0.14);
+  --hero-badge-text: #2c623d;
+  --hero-bar-track: rgba(28, 53, 37, 0.11);
+  --chart-trend: #4d8d60;
+}
+
+/* ── 森系苔绿 (Sage · Keep Suite Shared) · Dark ── */
+:root[data-palette="sage"][data-theme="dark"] {
+  --bg-canvas: #080c0a;
+  --bg-ambient:
+    radial-gradient(880px 400px at 16% -10%, rgba(108, 174, 126, 0.13), transparent 62%),
+    radial-gradient(640px 340px at 88% 8%, rgba(160, 140, 200, 0.075), transparent 60%);
+  --bg-sidebar: #0b100d;
+  --bg-surface: #101713;
+  --bg-surface-elevated: linear-gradient(180deg, #141e18 0%, #0e1511 100%);
+  --bg-surface-subtle: rgba(173, 214, 184, 0.055);
+  --bg-surface-hover: rgba(173, 214, 184, 0.09);
+  --bg-segmented: #0b100d;
+  --bg-segmented-active: #1a261f;
+  --bg-input: #0c120e;
+
+  --border-subtle: rgba(173, 214, 184, 0.11);
+  --border-strong: rgba(173, 214, 184, 0.2);
+  --border-hairline: rgba(173, 214, 184, 0.07);
+
+  --text-primary: #edf4ee;
+  --text-secondary: #bfd0c3;
+  --text-muted: #7f9485;
+
+  --kw-accent-rgb: 121, 184, 134;
+  --kw-accent: #79b886;
+  --kw-accent-strong: #62a573;
+  --kw-accent-soft: rgba(121, 184, 134, 0.15);
+  --kw-accent-border: rgba(121, 184, 134, 0.32);
+  --kw-accent-text: #9ed4a9;
+
+  --cta-bg: linear-gradient(135deg, #62a573 0%, #3d7a55 100%);
+  --cta-shadow: 0 8px 22px -6px rgba(98, 165, 115, 0.42);
+
+  --hero-bg: linear-gradient(135deg, #102419 0%, #0f1b16 52%, #101619 100%);
+  --hero-border: rgba(121, 184, 134, 0.28);
+  --hero-text: #f3f9f4;
+  --hero-muted: rgba(190, 224, 198, 0.74);
+  --hero-badge-bg: rgba(121, 184, 134, 0.18);
+  --hero-badge-text: #a7dfb3;
+  --chart-trend: #79b886;
+}
+
 /* ── Global Typography & Scrollbar Base ── */
 :root {
   font-family:

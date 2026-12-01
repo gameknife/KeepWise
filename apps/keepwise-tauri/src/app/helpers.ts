@@ -36,7 +36,10 @@ export function parseStoredAppSettings(raw: string | null): AppSettings {
         ? parsed.themeMode
         : fallback.themeMode;
     const themePalette =
-      parsed.themePalette === "emerald" || parsed.themePalette === "warm" || parsed.themePalette === "cobalt"
+      parsed.themePalette === "emerald" ||
+      parsed.themePalette === "warm" ||
+      parsed.themePalette === "cobalt" ||
+      parsed.themePalette === "sage"
         ? parsed.themePalette
         : fallback.themePalette;
     const scheme =

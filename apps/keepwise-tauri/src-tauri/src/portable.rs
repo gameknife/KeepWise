@@ -1,4 +1,5 @@
-use std::path::{Path, PathBuf};
+use keep_tauri_core::portable::{is_portable_dir, resolve_executable_anchor_dir};
+use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 const PORTABLE_DB_FILE_NAME: &str = "keepwise.db";
@@ -16,59 +17,13 @@ pub(crate) struct RuntimePaths {
     pub portable_mode: bool,
 }
 
-fn resolve_executable_anchor_dir() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?;
-    let exe_dir = exe.parent()?;
-
-    // macOS .app bundle: <anchor>/KeepWise.app/Contents/MacOS/<binary>
-    if cfg!(target_os = "macos") {
-        let is_macos_bin = exe_dir
-            .file_name()
-            .and_then(|v| v.to_str())
-            .map(|v| v == "MacOS")
-            .unwrap_or(false);
-        if is_macos_bin {
-            if let Some(contents_dir) = exe_dir.parent() {
-                let is_contents = contents_dir
-                    .file_name()
-                    .and_then(|v| v.to_str())
-                    .map(|v| v == "Contents")
-                    .unwrap_or(false);
-                if is_contents {
-                    if let Some(app_bundle_dir) = contents_dir.parent() {
-                        let is_app = app_bundle_dir
-                            .extension()
-                            .and_then(|v| v.to_str())
-                            .map(|v| v.eq_ignore_ascii_case("app"))
-                            .unwrap_or(false);
-                        if is_app {
-                            if let Some(anchor) = app_bundle_dir.parent() {
-                                return Some(anchor.to_path_buf());
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Some(exe_dir.to_path_buf())
-}
-
-fn should_use_portable_dir(anchor_dir: &Path) -> bool {
-    if std::env::var("KEEPWISE_PORTABLE")
-        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
-        .unwrap_or(false)
-    {
-        return true;
-    }
-    anchor_dir.join(PORTABLE_DB_FILE_NAME).exists()
-        || anchor_dir.join(PORTABLE_MARKER_FILE_NAME).exists()
-}
-
 pub(crate) fn resolve_runtime_paths(app: &AppHandle) -> Result<RuntimePaths, String> {
     if let Some(anchor_dir) = resolve_executable_anchor_dir() {
-        if should_use_portable_dir(&anchor_dir) {
+        if is_portable_dir(
+            &anchor_dir,
+            "KEEPWISE_PORTABLE",
+            &[PORTABLE_DB_FILE_NAME, PORTABLE_MARKER_FILE_NAME],
+        ) {
             return Ok(RuntimePaths {
                 db_path: anchor_dir.join(PORTABLE_DB_FILE_NAME),
                 sync_dir: anchor_dir.join(PORTABLE_SYNC_DIR_NAME),

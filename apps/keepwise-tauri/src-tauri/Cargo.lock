@@ -91,6 +91,8 @@ dependencies = [
  "csv",
  "hex",
  "hmac",
+ "keep-sync-cos",
+ "keep-tauri-core",
  "mailparse",
  "pdf-extract",
  "rand 0.8.5",
@@ -2267,6 +2269,35 @@ checksum = "5dea2b27dd239b2556ed7a25ba842fe47fd602e7fc7433c2a8d6106d4d9edd70"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "keep-sync-cos"
+version = "0.1.0"
+dependencies = [
+ "argon2",
+ "base64 0.22.1",
+ "blake3",
+ "chacha20poly1305",
+ "chrono",
+ "hex",
+ "hmac",
+ "rand 0.8.5",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sha2",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "keep-tauri-core"
+version = "0.1.0"
+dependencies = [
+ "open",
+ "tauri",
+ "url",
 ]
 
 [[package]]

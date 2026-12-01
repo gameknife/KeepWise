@@ -1,3 +1,5 @@
+@import "@keep-suite/tokens/tokens.css";
+@import "@keep-suite/ui/ui.css";
 @import "./tokens.css";
 @import "./shell.css";
 @import "./analytics.css";

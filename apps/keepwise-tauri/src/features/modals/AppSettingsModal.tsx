@@ -36,6 +36,14 @@ const PALETTE_OPTIONS: Array<{
     accent: "#4f46e5",
     surface: "#f1f4fa",
   },
+  {
+    value: "sage",
+    title: "森系苔绿",
+    desc: "知系共享 · 温和苔绿与有机呼吸感",
+    heroGrad: "linear-gradient(135deg, #dfecdc 0%, #b8d8be 100%)",
+    accent: "#4d8d60",
+    surface: "#f4f6f1",
+  },
 ];
 
 const SYNC_QR_RENDER_SIZE = 360;

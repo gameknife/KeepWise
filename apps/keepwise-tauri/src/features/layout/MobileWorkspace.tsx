@@ -1,4 +1,4 @@
-import keepwiseLogo from "../../assets/keepwise-logo.svg";
+import { BrandLockup } from "@keep-suite/ui";
 import { type ProductTabDef, type ProductTabKey } from "../../types/app";
 import { WorkspaceNavIcon } from "./WorkspaceNavIcon";
 import { WorkspaceTools, type WorkspaceToolProps } from "./WorkspaceTools";
@@ -11,10 +11,12 @@ type HomeMetric = {
 
 export function MobileWorkspaceHeader({
   tab,
+  resolvedTheme,
   onBack,
   tools,
 }: {
   tab?: ProductTabDef;
+  resolvedTheme: "light" | "dark";
   onBack: () => void;
   tools: WorkspaceToolProps;
 }) {
@@ -36,8 +38,7 @@ export function MobileWorkspaceHeader({
         </div>
       ) : (
         <div className="mobile-workspace-heading mobile-brand">
-          <img src={keepwiseLogo} alt="" />
-          <h1>KeepWise <span>知衡</span></h1>
+          <BrandLockup appId="keepwise" theme={resolvedTheme} iconSize={28} wordmarkHeight={30} />
         </div>
       )}
       <WorkspaceTools className="mobile-workspace-tools" {...tools} />

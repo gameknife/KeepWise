@@ -1,6 +1,6 @@
 export type BoolString = "true" | "false";
 export type ThemeMode = "light" | "dark" | "system";
-export type ThemePalette = "emerald" | "warm" | "cobalt";
+export type ThemePalette = "emerald" | "warm" | "cobalt" | "sage";
 export type GainLossColorScheme = "cn_red_up_green_down" | "intl_green_up_red_down";
 export type FireWithdrawalRate = "0.03" | "0.04" | "0.05";
 export type BenchmarkMarketDataSource = "eastmoney" | "yahoo";

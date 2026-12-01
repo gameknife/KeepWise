@@ -1,4 +1,5 @@
 import { type Dispatch, type SetStateAction } from "react";
+import { BrandLockup } from "@keep-suite/ui";
 import { type ProductTabDef, type ProductTabKey } from "../../types/app";
 
 import { WorkspaceNavIcon } from "./WorkspaceNavIcon";
@@ -7,6 +8,7 @@ import { WorkspaceTools, type WorkspaceToolProps } from "./WorkspaceTools";
 export function WorkspaceSidebar({
   sidebarCollapsed,
   setSidebarCollapsed,
+  resolvedTheme,
   tabs,
   activeTab,
   onOpenQuickEntry,
@@ -15,6 +17,7 @@ export function WorkspaceSidebar({
 }: {
   sidebarCollapsed: boolean;
   setSidebarCollapsed: Dispatch<SetStateAction<boolean>>;
+  resolvedTheme: "light" | "dark";
   tabs: ProductTabDef[];
   activeTab: ProductTabKey;
   onOpenQuickEntry: () => void;
@@ -27,15 +30,13 @@ export function WorkspaceSidebar({
   return (
     <aside className={`workspace-sidebar ${sidebarCollapsed ? "collapsed" : ""}`} aria-label="功能导航">
       <div className="workspace-sidebar-head">
-        <div className="workspace-brand">
-          <div className="workspace-brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <rect x="4" y="4" width="4.2" height="16" rx="1.2" fill="currentColor" />
-              <path d="M10.2 12 17.5 4h3.2l-6.9 8 7.1 8h-3.3l-7.4-8Z" fill="currentColor" opacity="0.92" />
-            </svg>
-          </div>
-          <span className="workspace-brand-name">KeepWise</span>
-        </div>
+        <BrandLockup
+          appId="keepwise"
+          theme={resolvedTheme}
+          collapsed={sidebarCollapsed}
+          iconSize={34}
+          wordmarkHeight={36}
+        />
         <button
           type="button"
           className="sidebar-toggle-btn"

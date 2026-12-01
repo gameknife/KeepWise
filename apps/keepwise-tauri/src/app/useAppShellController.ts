@@ -68,6 +68,7 @@ export function useAppShellController(inputs: { tabs: ProductTabDef[] }) {
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.setAttribute("data-palette", appSettings.themePalette);
+      document.documentElement.setAttribute("data-ks-palette", appSettings.themePalette);
     }
   }, [appSettings.themePalette]);
 
@@ -78,6 +79,8 @@ export function useAppShellController(inputs: { tabs: ProductTabDef[] }) {
       if (typeof document !== "undefined") {
         document.documentElement.setAttribute("data-theme", next);
         document.documentElement.setAttribute("data-palette", appSettings.themePalette);
+        document.documentElement.setAttribute("data-ks-theme", next);
+        document.documentElement.setAttribute("data-ks-palette", appSettings.themePalette);
         document.documentElement.style.colorScheme = next;
       }
     };

@@ -1,10 +1,7 @@
-use super::*;
+use std::fs;
+use uuid::Uuid;
 
-pub(super) fn create_sync_snapshot_id() -> String {
-    format!("snap-{}", Uuid::new_v4().simple())
-}
-
-pub(super) fn sqlite_ident(name: &str) -> String {
+fn sqlite_ident(name: &str) -> String {
     format!("\"{}\"", name.replace('"', "\"\""))
 }
 
@@ -93,23 +90,4 @@ pub(super) fn merge_sqlite_db_bytes(remote_db: &[u8], local_db: &[u8]) -> Result
 
     let _ = fs::remove_dir_all(&temp_root);
     result
-}
-
-pub(super) fn merge_sync_material(
-    remote: &LocalSyncMaterial,
-    local: &LocalSyncMaterial,
-) -> Result<LocalSyncMaterial, String> {
-    let db_bytes = merge_sqlite_db_bytes(&remote.db_bytes, &local.db_bytes)?;
-    let mut rules_by_name = BTreeMap::<String, Vec<u8>>::new();
-    for rule in &remote.rules {
-        rules_by_name.insert(rule.name.clone(), rule.bytes.clone());
-    }
-    for rule in &local.rules {
-        rules_by_name.insert(rule.name.clone(), rule.bytes.clone());
-    }
-    let rules = rules_by_name
-        .into_iter()
-        .map(|(name, bytes)| RuleFileBinary { name, bytes })
-        .collect::<Vec<_>>();
-    Ok(LocalSyncMaterial { db_bytes, rules })
 }

@@ -1,370 +1,264 @@
+//! KeepWise COS end-to-end encrypted sync commands backed by shared `keep-sync-cos`
+//! using `ChannelProfile::keepwise()` (100% compatible with existing `kwsync2_` / `kwsync1_` channels).
+
 use crate::ledger_db::{apply_embedded_migrations, resolve_ledger_db_path};
 use crate::portable::resolve_runtime_paths;
 use crate::rules_store::{export_rules_as_csv_binaries, import_csv_binaries_into_db};
-use argon2::Argon2;
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use base64::Engine;
-use chacha20poly1305::aead::{Aead, KeyInit};
-use chacha20poly1305::{Key, XChaCha20Poly1305, XNonce};
-use chrono::{Duration, SecondsFormat, Utc};
-use hmac::{Hmac, Mac};
-use rand::rngs::OsRng;
-use rand::RngCore;
-use reqwest::blocking::Client;
-use reqwest::Method;
-use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+use chrono::Utc;
+use keep_sync_cos::{
+    AttachmentBinary, ChannelProfile, SyncAutoPolicyResult, SyncConnectionTestResult, SyncEngine,
+    SyncMaterial, SyncPayloadAdapter, SyncReconcileResult, SyncRemotePollResult,
+    SyncResolveConflictRequest, SyncResolveConflictResult, SyncSetAutoPolicyRequest,
+    SyncSetupCreateRequest, SyncSetupCreateResult, SyncSetupLinkRequest, SyncSetupLinkResult,
+    SyncShareCodeGenerateRequest, SyncShareCodeParseRequest, SyncShareCodeParseResult,
+    SyncShareCodeResult, SyncStatus,
+};
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
-use std::time::Duration as StdDuration;
+use std::path::PathBuf;
 use tauri::{async_runtime, AppHandle};
-use url::Url;
-use uuid::Uuid;
 
-type HmacSha256 = Hmac<Sha256>;
+mod merge;
 
-const SYNC_CONFIG_FILE: &str = "sync_config.json";
-const SYNC_STATE_FILE: &str = "sync_state.json";
-const SYNC_PROVIDER: &str = "cos_s3";
-const SHARE_CODE_PREFIX_V1: &str = "kwsync1_";
-const SHARE_CODE_PREFIX_V2: &str = "kwsync2_";
-const SHARE_CODE_VERSION_V1: u8 = 1;
-const SHARE_CODE_VERSION_V2: u8 = 2;
-const SNAPSHOT_VERSION: u8 = 1;
-const MANIFEST_VERSION: u8 = 1;
-const SERVICE_NAME_S3: &str = "s3";
-const S3_REQUEST_MAX_ATTEMPTS: u32 = 3;
-const S3_REQUEST_RETRY_BASE_MS: u64 = 500;
-const SINGLE_SNAPSHOT_OBJECT_NAME: &str = "snapshot-latest.kwsnap";
-const SNAPSHOT_RETENTION_COUNT: usize = 5;
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-#[serde(default)]
-struct SyncAutoPolicy {
-    enabled: bool,
-    interval_minutes: u32,
-    startup_delay_seconds: u32,
-    change_debounce_seconds: u32,
+struct KeepWiseSyncAdapter {
+    app: AppHandle,
 }
 
-impl Default for SyncAutoPolicy {
-    fn default() -> Self {
-        Self {
-            enabled: false,
-            interval_minutes: 5,
-            startup_delay_seconds: 5,
-            change_debounce_seconds: 15,
-        }
+impl KeepWiseSyncAdapter {
+    fn new(app: AppHandle) -> Self {
+        Self { app }
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
-struct PersistedSyncConfig {
-    provider: String,
-    endpoint: String,
-    region: String,
-    bucket: String,
-    prefix: String,
-    workspace_id: String,
-    access_key_id: String,
-    secret_key: String,
-    #[serde(default)]
-    app_id: Option<String>,
-    #[serde(default)]
-    session_token: Option<String>,
-    path_style: bool,
-    #[serde(default)]
-    sync_key_b64: String,
-    created_at: String,
-    updated_at: String,
-    #[serde(default)]
-    auto_policy: SyncAutoPolicy,
+impl SyncPayloadAdapter for KeepWiseSyncAdapter {
+    fn sync_dir(&self, create: bool) -> Result<PathBuf, String> {
+        let sync_dir = resolve_runtime_paths(&self.app)?.sync_dir;
+        if create {
+            fs::create_dir_all(&sync_dir).map_err(|e| format!("创建同步目录失败: {e}"))?;
+        }
+        Ok(sync_dir)
+    }
+
+    fn read_local(&self) -> Result<SyncMaterial, String> {
+        let db_path = resolve_ledger_db_path(&self.app)?;
+        if let Ok(conn) = rusqlite::Connection::open(&db_path) {
+            let _ = conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);");
+        }
+        let primary_bytes = fs::read(&db_path).map_err(|e| format!("读取本地数据库失败: {e}"))?;
+        let attachments = export_rules_as_csv_binaries(&db_path)?
+            .into_iter()
+            .map(|(name, bytes)| AttachmentBinary { name, bytes })
+            .collect::<Vec<_>>();
+        Ok(SyncMaterial {
+            primary_bytes,
+            attachments,
+        })
+    }
+
+    fn write_local(&self, material: &SyncMaterial) -> Result<(), String> {
+        let db_path = resolve_ledger_db_path(&self.app)?;
+        if let Some(parent) = db_path.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("创建数据库目录失败: {e}"))?;
+        }
+        let db_tmp = db_path.with_extension("sync.tmp.db");
+        fs::write(&db_tmp, &material.primary_bytes)
+            .map_err(|e| format!("写入数据库临时文件失败: {e}"))?;
+        if let Err(err) = fs::rename(&db_tmp, &db_path) {
+            let _ = fs::remove_file(&db_path);
+            fs::rename(&db_tmp, &db_path)
+                .map_err(|_| format!("替换数据库文件失败: {err}"))?;
+        }
+        // Clear any stale SQLite WAL/SHM sidecars so old frames are never replayed onto the pulled DB.
+        let base_str = db_path.to_string_lossy();
+        let _ = fs::remove_file(format!("{base_str}-wal"));
+        let _ = fs::remove_file(format!("{base_str}-shm"));
+
+        let _ = apply_embedded_migrations(&db_path);
+        if !material.attachments.is_empty() {
+            let csv_pairs = material
+                .attachments
+                .iter()
+                .map(|r| (r.name.clone(), r.bytes.clone()))
+                .collect::<Vec<_>>();
+            let _ = import_csv_binaries_into_db(&db_path, &csv_pairs);
+        }
+        Ok(())
+    }
+
+    fn merge_materials(
+        &self,
+        remote: &SyncMaterial,
+        local: &SyncMaterial,
+    ) -> Result<SyncMaterial, String> {
+        let primary_bytes = merge::merge_sqlite_db_bytes(&remote.primary_bytes, &local.primary_bytes)?;
+        let mut rules_by_name = BTreeMap::<String, Vec<u8>>::new();
+        for rule in &remote.attachments {
+            rules_by_name.insert(rule.name.clone(), rule.bytes.clone());
+        }
+        for rule in &local.attachments {
+            rules_by_name.insert(rule.name.clone(), rule.bytes.clone());
+        }
+        let attachments = rules_by_name
+            .into_iter()
+            .map(|(name, bytes)| AttachmentBinary { name, bytes })
+            .collect::<Vec<_>>();
+        Ok(SyncMaterial {
+            primary_bytes,
+            attachments,
+        })
+    }
+
+    fn backup_local_for_conflict(&self, prefix: &str) -> Result<PathBuf, String> {
+        let db_path = resolve_ledger_db_path(&self.app)?;
+        let backup_name = format!("{prefix}-{}.db", Utc::now().format("%Y%m%d-%H%M%S"));
+        let backup_path = db_path.with_file_name(backup_name);
+        fs::copy(&db_path, &backup_path).map_err(|e| format!("备份冲突数据库失败: {e}"))?;
+        Ok(backup_path)
+    }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
-struct PersistedSyncState {
-    device_id: String,
-    local_head: Option<String>,
-    remote_head: Option<String>,
-    syncing: bool,
-    last_sync_at: Option<String>,
-    last_push_at: Option<String>,
-    last_pull_at: Option<String>,
-    last_error: Option<String>,
-    conflict: bool,
-    next_sync_at: Option<String>,
-    #[serde(default)]
-    last_synced_hash: Option<String>,
+fn engine(app: AppHandle) -> SyncEngine<KeepWiseSyncAdapter> {
+    SyncEngine::new(ChannelProfile::keepwise(), KeepWiseSyncAdapter::new(app))
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-struct ShareCodePayload {
-    provider: String,
-    endpoint: String,
-    region: String,
-    bucket: String,
-    prefix: String,
-    workspace_id: String,
-    access_key_id: String,
-    secret_key: String,
-    app_id: Option<String>,
-    session_token: Option<String>,
-    path_style: bool,
-    issued_at: String,
+#[tauri::command]
+pub fn sync_setup_create(
+    app: AppHandle,
+    req: SyncSetupCreateRequest,
+) -> Result<SyncSetupCreateResult, String> {
+    engine(app).setup_create(req)
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-struct ShareCodeEnvelope {
-    v: u8,
-    salt: String,
-    nonce: String,
-    cipher: String,
-    checksum: String,
+#[tauri::command]
+pub fn sync_share_code_generate(
+    app: AppHandle,
+    req: SyncShareCodeGenerateRequest,
+) -> Result<SyncShareCodeResult, String> {
+    engine(app).share_code_generate(req)
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-struct SyncManifest {
-    version: u8,
-    provider: String,
-    workspace_id: String,
-    created_at: String,
+#[tauri::command]
+pub fn sync_share_code_parse(
+    req: SyncShareCodeParseRequest,
+) -> Result<SyncShareCodeParseResult, String> {
+    SyncEngine::<KeepWiseSyncAdapter>::share_code_parse(ChannelProfile::keepwise(), req)
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-struct SyncHeadRef {
-    snapshot_id: Option<String>,
-    parent_snapshot_id: Option<String>,
-    updated_at: String,
-    device_id: Option<String>,
-    #[serde(default)]
-    snapshot_plain_hash: Option<String>,
+#[tauri::command]
+pub fn sync_setup_link(
+    app: AppHandle,
+    req: SyncSetupLinkRequest,
+) -> Result<SyncSetupLinkResult, String> {
+    engine(app).setup_link(req)
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-struct SnapshotRuleFile {
-    name: String,
-    content_b64: String,
+#[tauri::command]
+pub fn sync_test_connection(app: AppHandle) -> Result<SyncConnectionTestResult, String> {
+    engine(app).test_connection()
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-struct SnapshotPlainBundle {
-    created_at: String,
-    db_content_b64: String,
-    rules: Vec<SnapshotRuleFile>,
+#[tauri::command]
+pub fn sync_status(app: AppHandle) -> Result<SyncStatus, String> {
+    engine(app).status()
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-struct SnapshotEnvelope {
-    v: u8,
-    #[serde(default)]
-    snapshot_id: Option<String>,
-    created_at: String,
-    parent_snapshot_id: Option<String>,
-    device_id: String,
-    nonce: String,
-    cipher: String,
-    checksum: String,
-    plain_hash: String,
+#[tauri::command]
+pub async fn sync_poll_remote_update(app: AppHandle) -> Result<SyncRemotePollResult, String> {
+    async_runtime::spawn_blocking(move || engine(app).poll_remote_update())
+        .await
+        .map_err(|e| format!("同步轮询任务失败: {e}"))?
 }
 
-#[derive(Debug, Clone)]
-struct RuleFileBinary {
-    name: String,
-    bytes: Vec<u8>,
+#[tauri::command]
+pub async fn sync_reconcile(app: AppHandle) -> Result<SyncReconcileResult, String> {
+    async_runtime::spawn_blocking(move || engine(app).reconcile())
+        .await
+        .map_err(|e| format!("同步任务失败: {e}"))?
 }
 
-#[derive(Debug, Clone)]
-struct LocalSyncMaterial {
-    db_bytes: Vec<u8>,
-    rules: Vec<RuleFileBinary>,
+#[tauri::command]
+pub fn sync_resolve_conflict(
+    app: AppHandle,
+    req: SyncResolveConflictRequest,
+) -> Result<SyncResolveConflictResult, String> {
+    engine(app).resolve_conflict(req)
 }
 
-#[derive(Debug, Clone)]
-struct SnapshotBuildResult {
-    bytes: Vec<u8>,
-    plain_hash: String,
+#[tauri::command]
+pub fn sync_set_auto_policy(
+    app: AppHandle,
+    req: SyncSetAutoPolicyRequest,
+) -> Result<SyncAutoPolicyResult, String> {
+    engine(app).set_auto_policy(req)
 }
 
-#[derive(Debug)]
-struct S3Response {
-    status: u16,
-    body: Vec<u8>,
-}
-
-#[derive(Debug)]
-struct S3Target {
-    url: String,
-    host: String,
-    canonical_uri: String,
-}
-
-#[derive(Debug, Clone)]
-struct RemoteSnapshotObject {
-    key: String,
-    last_modified: String,
-}
-
-struct S3Client<'a> {
-    cfg: &'a PersistedSyncConfig,
-    client: Client,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SyncSetupCreateRequest {
-    pub secret_id: Option<String>,
-    pub secret_key: Option<String>,
-    pub region: Option<String>,
-    pub sync_password: Option<String>,
-    pub app_id: Option<String>,
-    pub endpoint: Option<String>,
-    pub bucket: Option<String>,
-    pub prefix: Option<String>,
-    pub workspace_id: Option<String>,
-    pub path_style: Option<bool>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SyncSetupLinkRequest {
-    pub share_code: Option<String>,
-    pub sync_password: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SyncShareCodeGenerateRequest {
-    pub sync_password: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SyncShareCodeParseRequest {
-    pub share_code: Option<String>,
-    pub sync_password: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SyncResolveConflictRequest {
-    pub action: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SyncSetAutoPolicyRequest {
-    pub enabled: Option<bool>,
-    pub interval_minutes: Option<u32>,
-    pub startup_delay_seconds: Option<u32>,
-    pub change_debounce_seconds: Option<u32>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct SyncStatus {
-    pub configured: bool,
-    pub provider: Option<String>,
-    pub workspace_id: Option<String>,
-    pub device_id: Option<String>,
-    pub local_head: Option<String>,
-    pub remote_head: Option<String>,
-    pub syncing: bool,
-    pub last_sync_at: Option<String>,
-    pub last_push_at: Option<String>,
-    pub last_pull_at: Option<String>,
-    pub last_error: Option<String>,
-    pub conflict: bool,
-    pub auto_sync_enabled: bool,
-    pub interval_minutes: u32,
-    pub next_sync_at: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct SyncSetupCreateResult {
-    pub configured: bool,
-    pub endpoint: String,
-    pub bucket: String,
-    pub prefix: String,
-    pub workspace_id: String,
-    pub share_code: String,
-    pub status: SyncStatus,
-}
-
-#[derive(Debug, Serialize)]
-pub struct SyncSetupLinkResult {
-    pub configured: bool,
-    pub endpoint: String,
-    pub bucket: String,
-    pub prefix: String,
-    pub workspace_id: String,
-    pub status: SyncStatus,
-}
-
-#[derive(Debug, Serialize)]
-pub struct SyncShareCodeResult {
-    pub share_code: String,
-}
-
-#[derive(Debug, Serialize)]
-pub struct SyncShareCodeParseResult {
-    pub provider: String,
-    pub endpoint: String,
-    pub region: String,
-    pub bucket: String,
-    pub prefix: String,
-    pub workspace_id: String,
-    pub access_key_id: String,
-    pub app_id: Option<String>,
-    pub path_style: bool,
-}
-
-#[derive(Debug, Serialize)]
-pub struct SyncConnectionTestResult {
-    pub ok: bool,
-    pub endpoint: Option<String>,
-    pub message: String,
-}
-
-#[derive(Debug, Serialize)]
-pub struct SyncReconcileResult {
-    pub ok: bool,
-    pub message: String,
-    pub status: SyncStatus,
-}
-
-#[derive(Debug, Serialize)]
-pub struct SyncResolveConflictResult {
-    pub action: String,
-    pub status: SyncStatus,
-}
-
-#[derive(Debug, Serialize)]
-pub struct SyncAutoPolicyResult {
-    pub status: SyncStatus,
-}
-
-#[derive(Debug, Serialize)]
-pub struct SyncRemotePollResult {
-    pub configured: bool,
-    pub has_remote_update: bool,
-    pub remote_head: Option<String>,
-    pub message: String,
-    pub status: SyncStatus,
-}
-
-mod commands;
-mod config_store;
-mod crypto;
-mod merge;
-mod reconcile;
-mod s3;
-mod signing;
-mod snapshot;
 #[cfg(test)]
-mod tests;
-mod workspace;
+mod tests {
+    use keep_sync_cos::{
+        build_snapshot_bytes, decrypt_share_payload, derive_workspace_sync_key, encode_rfc3986,
+        encrypt_share_payload, now_iso, parse_list_objects_snapshot_entries,
+        parse_snapshot_bytes_for_ref, xml_first_tag_text, AttachmentBinary, ChannelProfile,
+        ShareCodePayload, SyncMaterial, SYNC_PROVIDER,
+    };
 
-pub use commands::*;
-use config_store::*;
-use crypto::*;
-use merge::*;
-use reconcile::*;
-use s3::*;
-use signing::*;
-use snapshot::*;
-use workspace::*;
+    #[test]
+    fn keepwise_share_code_roundtrip_ok() {
+        let profile = ChannelProfile::keepwise();
+        let payload = ShareCodePayload {
+            provider: SYNC_PROVIDER.to_string(),
+            endpoint: "https://cos.ap-shanghai.myqcloud.com".to_string(),
+            region: "ap-shanghai".to_string(),
+            bucket: "keepwise-sync-ap-shanghai-1234567890".to_string(),
+            prefix: "keepwise-sync".to_string(),
+            workspace_id: "ws-1".to_string(),
+            access_key_id: "AKIDEXAMPLE".to_string(),
+            secret_key: "SECRETEXAMPLE".to_string(),
+            app_id: Some("1234567890".to_string()),
+            session_token: None,
+            path_style: true,
+            issued_at: now_iso(),
+        };
+        let code = encrypt_share_payload(profile, "pass-123", &payload).expect("encrypt");
+        assert!(code.starts_with("kwsync2_"));
+        let decoded = decrypt_share_payload(profile, "pass-123", &code).expect("decrypt");
+        assert_eq!(decoded.endpoint, payload.endpoint);
+        assert_eq!(decoded.bucket, payload.bucket);
+        assert_eq!(decoded.secret_key, payload.secret_key);
+    }
+
+    #[test]
+    fn keepwise_snapshot_roundtrip_ok() {
+        let profile = ChannelProfile::keepwise();
+        let key = derive_workspace_sync_key(profile, "sync-pass", "ws-1").expect("derive");
+        let material = SyncMaterial {
+            primary_bytes: b"db-bytes".to_vec(),
+            attachments: vec![AttachmentBinary {
+                name: "merchant_map.csv".to_string(),
+                bytes: b"a,b,c".to_vec(),
+            }],
+        };
+        let snap = build_snapshot_bytes(&material, &key, "snap-test", None, "device-a")
+            .expect("build snapshot");
+        let decoded = parse_snapshot_bytes_for_ref(
+            &snap.bytes,
+            &key,
+            Some("snap-test"),
+            None,
+            Some(&snap.plain_hash),
+        )
+        .expect("parse snapshot");
+        assert_eq!(decoded.primary_bytes, material.primary_bytes);
+        assert_eq!(decoded.attachments.len(), 1);
+        assert_eq!(decoded.attachments[0].name, "merchant_map.csv");
+        assert_eq!(encode_rfc3986("a/b"), "a%2Fb");
+        let entries = parse_list_objects_snapshot_entries(
+            "<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>keepwise-sync/ws/snapshots/a.kwsnap</Key><LastModified>2026-05-25T10:00:00.000Z</LastModified></Contents></ListBucketResult>",
+            profile.snapshot_ext,
+        );
+        assert_eq!(entries.len(), 1);
+        assert_eq!(
+            xml_first_tag_text("<x><IsTruncated>false</IsTruncated></x>", "IsTruncated").as_deref(),
+            Some("false")
+        );
+    }
+}
