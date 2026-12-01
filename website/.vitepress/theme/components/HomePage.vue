@@ -1,21 +1,19 @@
 <template>
   <div class="ks-home">
     <HomeHero />
-    <FeaturePillars />
-    <ExperienceShowcase />
-    <SecuritySpecs />
-    <QuickStartCli />
-    <EcosystemTech />
+    <FeatureStory />
+    <PrivacyPromise />
+    <GetApp />
+    <SuiteFamily />
   </div>
 </template>
 
 <script setup lang="ts">
 import HomeHero from './HomeHero.vue'
-import FeaturePillars from './FeaturePillars.vue'
-import ExperienceShowcase from './ExperienceShowcase.vue'
-import SecuritySpecs from './SecuritySpecs.vue'
-import QuickStartCli from './QuickStartCli.vue'
-import EcosystemTech from './EcosystemTech.vue'
+import FeatureStory from './FeatureStory.vue'
+import PrivacyPromise from './PrivacyPromise.vue'
+import GetApp from './GetApp.vue'
+import SuiteFamily from './SuiteFamily.vue'
 </script>
 
 <style scoped>

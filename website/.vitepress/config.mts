@@ -5,15 +5,15 @@ const base = process.env.GITHUB_PAGES ? '/KeepWise/' : '/'
 export default defineConfig({
   base,
   title: '知衡 · KeepWise',
-  description: '知盈亏 · 衡资产。本地优先的个人资产与财富管理原生应用',
+  description: '知盈亏，衡资产。一个只属于你自己的家庭财富账本。',
   srcExclude: ['README.md'],
   ignoreDeadLinks: true,
   head: [
     ['link', { rel: 'icon', type: 'image/png', href: `${base}brand/appicon_keepwise.png` }],
     ['meta', { name: 'theme-color', content: '#0d9488' }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:title', content: '知衡 · KeepWise — 本地优先的个人资产与财富管理原生应用' }],
-    ['meta', { property: 'og:description', content: '净资产分析、投资收益对比、FIRE 进度、多源账单幂等导入、一键隐私脱敏与端到端加密 COS 同步。' }],
+    ['meta', { property: 'og:title', content: '知衡 · KeepWise — 一个只属于你自己的家庭财富账本' }],
+    ['meta', { property: 'og:description', content: '净资产、投资收益、日常收支和财务自由进度，放进同一个安静的应用里。数据只存在你自己的设备上。' }],
     ['meta', { property: 'og:image', content: 'https://gameknife.github.io/KeepWise/screenshots/keepwise-desktop-light.png' }],
   ],
 
@@ -23,13 +23,11 @@ export default defineConfig({
       lang: 'zh-CN',
       themeConfig: {
         nav: [
-          { text: '首页', link: '/' },
-          { text: '核心能力', link: '/#features' },
-          { text: '界面体验', link: '/#showcase' },
-          { text: '安全与规格', link: '/#specs' },
-          { text: '快速开始', link: '/#quickstart' },
+          { text: '功能', link: '/#features' },
+          { text: '隐私', link: '/#privacy' },
+          { text: '下载', link: '/#download' },
           {
-            text: '文档手册',
+            text: '文档',
             items: [
               { text: '文档总览', link: '/docs/' },
               { text: '安装与构建指南', link: '/docs/getting-started' },
@@ -59,7 +57,7 @@ export default defineConfig({
           ]
         },
         footer: {
-          message: '本地优先个人财富管理 · 知系 Keep Suite 产品家族成员',
+          message: '知衡 KeepWise · 知系 Keep Suite',
           copyright: 'Copyright © 2026 gameknife / KeepWise'
         }
       }
@@ -70,13 +68,11 @@ export default defineConfig({
       link: '/en/',
       themeConfig: {
         nav: [
-          { text: 'Home', link: '/en/' },
           { text: 'Features', link: '/en/#features' },
-          { text: 'Showcase', link: '/en/#showcase' },
-          { text: 'Privacy & Specs', link: '/en/#specs' },
-          { text: 'Quick Start', link: '/en/#quickstart' },
+          { text: 'Privacy', link: '/en/#privacy' },
+          { text: 'Download', link: '/en/#download' },
           {
-            text: 'Documentation',
+            text: 'Docs',
             items: [
               { text: 'Docs Overview', link: '/en/docs/' },
               { text: 'Installation & Build', link: '/en/docs/getting-started' },
@@ -106,7 +102,7 @@ export default defineConfig({
           ]
         },
         footer: {
-          message: 'Local-First Personal Wealth Management · Part of the Keep Suite Family',
+          message: 'KeepWise · Part of the Keep Suite',
           copyright: 'Copyright © 2026 gameknife / KeepWise'
         }
       }

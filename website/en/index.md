@@ -1,6 +1,6 @@
 ---
 layout: page
-title: KeepWise — Local-First Personal Wealth & Asset Management
+title: KeepWise — A Private Wealth Ledger for Your Family
 ---
 
 <HomePage />
