@@ -49,6 +49,7 @@ fn snapshot_returns_structured_payload_for_empty_db() {
             wealth_curve_preset: Some("since_inception".to_string()),
             include_consumption_detail: Some("false".to_string()),
             fire_withdrawal_rate: Some("0.04".to_string()),
+            fire_deduct_liabilities: None,
         },
     )
     .expect("snapshot");
@@ -125,6 +126,7 @@ fn snapshot_exports_fire_withdrawal_rate_and_budget_details_for_seeded_db() {
             wealth_curve_preset: Some("since_inception".to_string()),
             include_consumption_detail: Some("false".to_string()),
             fire_withdrawal_rate: Some("0.03".to_string()),
+            fire_deduct_liabilities: None,
         },
     )
     .expect("snapshot");

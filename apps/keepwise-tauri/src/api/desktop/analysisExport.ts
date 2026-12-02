@@ -5,6 +5,7 @@ export type AnalysisExportSnapshotRequest = {
   wealth_curve_preset?: string;
   include_consumption_detail?: "true" | "false";
   fire_withdrawal_rate?: string;
+  fire_deduct_liabilities?: "true" | "false";
 };
 
 export type AnalysisExportWriteFileRequest = {

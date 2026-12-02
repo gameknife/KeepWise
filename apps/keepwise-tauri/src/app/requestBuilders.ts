@@ -130,6 +130,7 @@ export function buildFireProgressQueryRequest(fireProgressQuery: FireProgressQue
   const req: FireProgressQueryRequest = {};
   const withdrawalRate = `${fireProgressQuery.withdrawal_rate ?? ""}`.trim();
   if (withdrawalRate) req.withdrawal_rate = withdrawalRate;
+  if (fireProgressQuery.deduct_liabilities) req.deduct_liabilities = fireProgressQuery.deduct_liabilities;
   return req;
 }
 

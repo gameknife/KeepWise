@@ -363,24 +363,48 @@ export function AppSettingsModal({
                   </div>
                 </div>
               ) : activeCategory === "fire" ? (
-                <div className="settings-item-card">
-                  <div className="settings-item-card-head">
-                    <h5>安全提取率</h5>
-                    <p>用于 FIRE 进度中的目标资产与自由度计算。</p>
+                <>
+                  <div className="settings-item-card">
+                    <div className="settings-item-card-head">
+                      <h5>安全提取率</h5>
+                      <p>用于 FIRE 进度中的目标资产与自由度计算。</p>
+                    </div>
+                    <div className="settings-segmented" role="group" aria-label="FIRE提取率">
+                      {(["0.03", "0.04", "0.05"] as const).map((rate) => (
+                        <button
+                          key={rate}
+                          type="button"
+                          className={`settings-segmented-btn ${appSettings.fireWithdrawalRate === rate ? "active" : ""}`}
+                          onClick={() => setAppSettings((prev) => ({ ...prev, fireWithdrawalRate: rate }))}
+                        >
+                          {`${Number(rate) * 100}%`}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="settings-segmented" role="group" aria-label="FIRE提取率">
-                    {(["0.03", "0.04", "0.05"] as const).map((rate) => (
-                      <button
-                        key={rate}
-                        type="button"
-                        className={`settings-segmented-btn ${appSettings.fireWithdrawalRate === rate ? "active" : ""}`}
-                        onClick={() => setAppSettings((prev) => ({ ...prev, fireWithdrawalRate: rate }))}
-                      >
-                        {`${Number(rate) * 100}%`}
-                      </button>
-                    ))}
+                  <div className="settings-item-card">
+                    <div className="settings-item-card-head">
+                      <h5>可投资金口径</h5>
+                      <p>可投资金 = 投资 + 现金。选择扣除负债后，会再减去全部负债（如房贷、信用卡），更保守地衡量自由度。</p>
+                    </div>
+                    <div className="settings-segmented" role="group" aria-label="可投资金口径">
+                      {([
+                        [false, "不扣负债"],
+                        [true, "扣除负债"],
+                      ] as const).map(([deduct, label]) => (
+                        <button
+                          key={label}
+                          type="button"
+                          className={`settings-segmented-btn ${appSettings.fireDeductLiabilities === deduct ? "active" : ""}`}
+                          aria-pressed={appSettings.fireDeductLiabilities === deduct}
+                          onClick={() => setAppSettings((prev) => ({ ...prev, fireDeductLiabilities: deduct }))}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                </>
               ) : (
                 <>
                   <div className="settings-item-card">

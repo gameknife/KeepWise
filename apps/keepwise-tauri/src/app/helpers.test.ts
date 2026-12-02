@@ -10,6 +10,7 @@ describe("app helpers", () => {
           themePalette: "warm",
           gainLossColorScheme: "intl_green_up_red_down",
           fireWithdrawalRate: "0.04",
+          fireDeductLiabilities: true,
           benchmarkMarketDataSource: "yahoo",
           uiMotionEnabled: false,
           unsupported: "ignored",
@@ -20,10 +21,12 @@ describe("app helpers", () => {
       themePalette: "warm",
       gainLossColorScheme: "intl_green_up_red_down",
       fireWithdrawalRate: "0.04",
+      fireDeductLiabilities: true,
       benchmarkMarketDataSource: "yahoo",
       uiMotionEnabled: false,
     });
     expect(parseStoredAppSettings("not-json").fireWithdrawalRate).toBe("0.03");
+    expect(parseStoredAppSettings(JSON.stringify({ fireDeductLiabilities: "yes" })).fireDeductLiabilities).toBe(false);
     expect(parseStoredAppSettings("not-json").themePalette).toBe("emerald");
   });
 

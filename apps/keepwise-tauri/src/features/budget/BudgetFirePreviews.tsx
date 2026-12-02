@@ -273,6 +273,8 @@ export function FireProgressPreview({
       return m ? Number(m[0]) : undefined;
     })();
   const requiredAssets = readNumber(data, "metrics.required_assets_cents");
+  const deductedLiability = readNumber(data, "investable_assets.deducted_liability_cents") ?? 0;
+  const deductsLiabilities = data.deduct_liabilities === true;
   const remainingToGoal = readNumber(data, "metrics.remaining_to_goal_cents");
   const freedomToneClass =
     typeof freedomRatioPct === "number" && Number.isFinite(freedomRatioPct)
@@ -290,9 +292,12 @@ export function FireProgressPreview({
           <div className="preview-stat-label">自由度</div>
           <div className="fire-progress-focus-value">{freedomRatioText}</div>
           <div className="fire-progress-focus-subtle">覆盖年数 {coverageYearsText}</div>
+          {deductsLiabilities ? (
+            <div className="fire-progress-focus-subtle">已扣除负债 {formatCentsShort(deductedLiability)} 元</div>
+          ) : null}
         </div>
         <div className="preview-stat-grid fire-progress-stat-grid">
-          <PreviewStat label="可投资产(元)" value={formatCentsShort(investableTotal)} />
+          <PreviewStat label={deductsLiabilities ? "可投资金·扣负债(元)" : "可投资产(元)"} value={formatCentsShort(investableTotal)} />
           <PreviewStat label="覆盖年数" value={coverageYearsText} />
           <PreviewStat label="目标资产(元)" value={formatCentsShort(requiredAssets)} />
           <PreviewStat label="距离目标(元)" value={formatCentsShort(remainingToGoal)} tone={(remainingToGoal ?? 0) === 0 ? "good" : "warn"} />

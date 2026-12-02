@@ -22,6 +22,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   defaultPrivacyMaskOnLaunch: false,
   uiMotionEnabled: true,
   fireWithdrawalRate: "0.03",
+  fireDeductLiabilities: false,
   consumptionExcludeNeedsReviewByDefault: true,
   benchmarkMarketDataSource: "eastmoney",
 };
@@ -61,6 +62,7 @@ export function parseStoredAppSettings(raw: string | null): AppSettings {
       defaultPrivacyMaskOnLaunch: parsed.defaultPrivacyMaskOnLaunch === true,
       uiMotionEnabled: parsed.uiMotionEnabled !== false,
       fireWithdrawalRate,
+      fireDeductLiabilities: parsed.fireDeductLiabilities === true,
       consumptionExcludeNeedsReviewByDefault: parsed.consumptionExcludeNeedsReviewByDefault !== false,
       benchmarkMarketDataSource,
     };

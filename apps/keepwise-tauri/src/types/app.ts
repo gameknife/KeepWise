@@ -12,6 +12,7 @@ export type AppSettings = {
   defaultPrivacyMaskOnLaunch: boolean;
   uiMotionEnabled: boolean;
   fireWithdrawalRate: FireWithdrawalRate;
+  fireDeductLiabilities: boolean;
   consumptionExcludeNeedsReviewByDefault: boolean;
   benchmarkMarketDataSource: BenchmarkMarketDataSource;
 };

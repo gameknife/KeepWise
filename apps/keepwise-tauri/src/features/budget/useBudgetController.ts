@@ -38,9 +38,11 @@ function toErrorMessage(err: unknown) {
 
 export function useBudgetController({
   fireWithdrawalRate,
+  fireDeductLiabilities,
   onMutation,
 }: {
   fireWithdrawalRate: FireWithdrawalRate;
+  fireDeductLiabilities: boolean;
   onMutation: () => void;
 }) {
   const currentYearText = String(new Date().getFullYear());
@@ -126,7 +128,10 @@ export function useBudgetController({
     setFireBusy(true);
     setFireError("");
     try {
-      const payload = await queryFireProgress(buildFireProgressQueryRequest({ withdrawal_rate: fireWithdrawalRate }));
+      const payload = await queryFireProgress(buildFireProgressQueryRequest({
+        withdrawal_rate: fireWithdrawalRate,
+        deduct_liabilities: fireDeductLiabilities ? "true" : "false",
+      }));
       startTransition(() => setFireResult(payload));
     } catch (err) {
       setFireError(toErrorMessage(err));

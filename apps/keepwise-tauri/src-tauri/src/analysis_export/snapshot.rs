@@ -236,6 +236,7 @@ pub fn analysis_export_snapshot_at_db_path(
     let fire_req = FireProgressQueryRequest {
         year: Some(year.clone()),
         withdrawal_rate: Some(fire_withdrawal_rate.clone()),
+        deduct_liabilities: req.fire_deduct_liabilities.clone(),
     };
     let consumption_req = ConsumptionReportQueryRequest {
         year: Some(year.clone()),

@@ -8,6 +8,7 @@ pub fn query_fire_progress_at_db_path(
     let year = parse_year_param(req.year.as_deref(), today.year())?;
     let withdrawal_rate =
         parse_withdrawal_rate_param(req.withdrawal_rate.as_deref(), DEFAULT_FIRE_WITHDRAWAL_RATE)?;
+    let deduct_liabilities = parse_bool_param(req.deduct_liabilities.as_deref(), false)?;
 
     let budget_overview = query_budget_overview_at_db_path(
         db_path,
@@ -41,7 +42,17 @@ pub fn query_fire_progress_at_db_path(
         .and_then(|v| v.get("cash_total_cents"))
         .and_then(Value::as_i64)
         .unwrap_or(0);
-    let investable_assets_cents = investment_cents + cash_cents;
+    // 负债总额始终由财富总览汇总（不受 include_liability 过滤影响），为正数
+    let liability_cents = wealth_overview
+        .get("summary")
+        .and_then(|v| v.get("liability_total_cents"))
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
+        .abs();
+    let gross_investable_cents = investment_cents + cash_cents;
+    let deducted_liability_cents = if deduct_liabilities { liability_cents } else { 0 };
+    // 扣除负债后可投资金不低于 0
+    let investable_assets_cents = (gross_investable_cents - deducted_liability_cents).max(0);
 
     let (
         coverage_years,
@@ -72,8 +83,15 @@ pub fn query_fire_progress_at_db_path(
         "withdrawal_rate": withdrawal_rate,
         "withdrawal_rate_pct_text": format!("{:.2}%", withdrawal_rate * 100.0),
         "budget": budget_overview.get("budget").cloned().unwrap_or_else(|| json!({})),
+        "deduct_liabilities": deduct_liabilities,
         "investable_assets": {
             "as_of": wealth_overview.get("as_of").cloned().unwrap_or(Value::Null),
+            "gross_cents": gross_investable_cents,
+            "gross_yuan": cents_to_yuan_text(gross_investable_cents),
+            "liability_cents": liability_cents,
+            "liability_yuan": cents_to_yuan_text(liability_cents),
+            "deducted_liability_cents": deducted_liability_cents,
+            "deducted_liability_yuan": cents_to_yuan_text(deducted_liability_cents),
             "investment_cents": investment_cents,
             "investment_yuan": cents_to_yuan_text(investment_cents),
             "cash_cents": cash_cents,

@@ -1,7 +1,7 @@
 import { invoke } from "./invoke";
 
 export type BudgetYearQueryRequest = { year?: string };
-export type FireProgressQueryRequest = { year?: string; withdrawal_rate?: string };
+export type FireProgressQueryRequest = { year?: string; withdrawal_rate?: string; deduct_liabilities?: "true" | "false" };
 export type MonthlyBudgetItemsQueryRequest = Record<string, never>;
 export type ConsumptionReportQueryRequest = { year?: string };
 export type MonthlyBudgetItemUpsertRequest = {

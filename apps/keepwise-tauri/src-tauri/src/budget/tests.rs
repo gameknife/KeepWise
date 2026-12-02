@@ -416,6 +416,7 @@ fn fire_progress_uses_budget_and_wealth_totals_from_seeded_fixture() {
         FireProgressQueryRequest {
             year: Some("2026".to_string()),
             withdrawal_rate: Some("0.04".to_string()),
+            deduct_liabilities: None,
         },
     )
     .expect("query fire progress");
@@ -456,5 +457,63 @@ fn fire_progress_uses_budget_and_wealth_totals_from_seeded_fixture() {
     );
     assert_eq!(v_str(&payload, &["withdrawal_rate_pct_text"]), "4.00%");
 
+    let _ = fs::remove_file(&db_path);
+}
+
+#[test]
+fn fire_progress_can_deduct_liabilities_from_investable_assets() {
+    let db_path = create_temp_test_db();
+    apply_all_migrations_for_test(&db_path);
+    seed_budget_fire_fixture(&db_path);
+    let conn = Connection::open(&db_path).expect("open seeded db");
+    conn.execute_batch(
+        r#"
+        INSERT INTO accounts(id, name, account_type) VALUES ('acct_loan_1', '房贷', 'liability');
+        INSERT INTO account_valuations(id, account_id, account_name, asset_class, snapshot_date, value_cents, source_type)
+        VALUES ('liab_loan_1_20260331', 'acct_loan_1', '房贷', 'liability', '2026-03-31', 1500000, 'manual');
+        "#,
+    )
+    .expect("seed liability");
+    drop(conn);
+
+    let query = |deduct: Option<&str>| {
+        query_fire_progress_at_db_path(
+            &db_path,
+            FireProgressQueryRequest {
+                year: Some("2026".to_string()),
+                withdrawal_rate: Some("0.04".to_string()),
+                deduct_liabilities: deduct.map(str::to_string),
+            },
+        )
+        .expect("query fire progress")
+    };
+
+    // 默认不扣负债，保持原有口径
+    let kept = query(None);
+    assert_eq!(v_i64(&kept, &["investable_assets", "total_cents"]), 7_000_000);
+    assert_eq!(v_i64(&kept, &["investable_assets", "liability_cents"]), 1_500_000);
+    assert_eq!(v_i64(&kept, &["investable_assets", "deducted_liability_cents"]), 0);
+
+    let deducted = query(Some("true"));
+    assert_eq!(deducted.get("deduct_liabilities").and_then(Value::as_bool), Some(true));
+    assert_eq!(v_i64(&deducted, &["investable_assets", "gross_cents"]), 7_000_000);
+    assert_eq!(v_i64(&deducted, &["investable_assets", "deducted_liability_cents"]), 1_500_000);
+    assert_eq!(v_i64(&deducted, &["investable_assets", "total_cents"]), 5_500_000);
+    assert_eq!(v_i64(&deducted, &["metrics", "remaining_to_goal_cents"]), 24_500_000);
+    approx_eq(
+        v_f64(&deducted, &["metrics", "freedom_ratio"]),
+        (5_500_000_f64 * 0.04) / 1_200_000_f64,
+        1e-8,
+    );
+
+    let invalid = query_fire_progress_at_db_path(
+        &db_path,
+        FireProgressQueryRequest {
+            year: Some("2026".to_string()),
+            withdrawal_rate: None,
+            deduct_liabilities: Some("maybe".to_string()),
+        },
+    );
+    assert!(invalid.is_err());
     let _ = fs::remove_file(&db_path);
 }

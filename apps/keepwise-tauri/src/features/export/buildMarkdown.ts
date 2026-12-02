@@ -1,5 +1,5 @@
 import { formatCentsYuanText, formatRoundedAmount } from "../../app/amountFormatting";
-import { readArray, readNumber, readString } from "../../utils/value";
+import { readArray, readNumber, readPath, readString } from "../../utils/value";
 
 export type AnalysisExportProfile = {
   personaSummary: string;
@@ -581,6 +581,8 @@ function budgetFireSectionLines(payload: unknown, options: AnalysisExportOptions
     centsAt(payload, "fire.investable_assets.cash_cents") ??
     centsAt(payload, "wealth_overview.summary.cash_total_cents");
 
+  const deductsLiabilities = readPath(payload, "fire.deduct_liabilities") === true;
+  const deductedLiability = centsAt(payload, "fire.investable_assets.deducted_liability_cents") ?? 0;
   const requiredAssets = centsAt(payload, "fire.metrics.required_assets_cents");
   const goalGap = centsAt(payload, "fire.metrics.goal_gap_cents");
   const remainingToGoal = centsAt(payload, "fire.metrics.remaining_to_goal_cents");
@@ -616,7 +618,9 @@ function budgetFireSectionLines(payload: unknown, options: AnalysisExportOptions
     "### 8.1 当前设定下的 FIRE 核心进度",
     `- **设定安全提取率（SWR）**：**${swrText}**（对应 FIRE 目标倍数 ${swrMultiple} 年支出）`,
     `- **年支出基准（预算口径）**：${formatAmount(annualBudget, options)} 元（月预算 ${formatAmount(monthlyBudget, options)} 元 × 12）${budgetVsActualHint}`,
-    `- **可投资金融资产**：${formatAmount(investableTotal, options)} 元（其中投资资产 ${formatAmount(investableInv, options)} 元 + 现金 ${formatAmount(investableCash, options)} 元；不含自住房产）`,
+    deductsLiabilities
+      ? `- **可投资金融资产（已扣除负债）**：${formatAmount(investableTotal, options)} 元（= 投资资产 ${formatAmount(investableInv, options)} 元 + 现金 ${formatAmount(investableCash, options)} 元 − 负债 ${formatAmount(deductedLiability, options)} 元；不含自住房产）`
+      : `- **可投资金融资产**：${formatAmount(investableTotal, options)} 元（其中投资资产 ${formatAmount(investableInv, options)} 元 + 现金 ${formatAmount(investableCash, options)} 元；不含自住房产）`,
     `- **FIRE 目标资产**：${formatAmount(requiredAssets, options)} 元（= 年预算 ÷ ${swrText}）`,
     `- **当前自由度（按 ${swrText} 提取率）**：**${freedomText}**`,
     `- **可投资产覆盖年限**：${coverageText}（= 可投资产 ÷ 年预算）`,
@@ -816,7 +820,7 @@ export function buildAnalysisMarkdown(
     "## 附录 A：数据口径与算法说明",
     "- **金额单位**：元（CNY）；若开启金额分桶脱敏则以区间标签展示，比率与百分比保持精确。",
     "- **投资收益率算法**：Modified Dietz（资金加权收益率）；最大回撤按组合累计净值曲线日度插值计算。",
-    `- **FIRE 核心公式**：FIRE 目标资产 = 年度预算 ÷ 安全提取率（当前设定 **${swrText}**）；自由度 = (可投资产 × 安全提取率) ÷ 年度预算；可投资产仅计入投资 + 现金，不含自住房产。`,
+    `- **FIRE 核心公式**：FIRE 目标资产 = 年度预算 ÷ 安全提取率（当前设定 **${swrText}**）；自由度 = (可投资产 × 安全提取率) ÷ 年度预算；可投资产仅计入投资 + 现金，不含自住房产；若在设置中选择「扣除负债」，可投资产再减去全部负债（不低于 0）。`,
     "- **收支口径**：收入来自银行流水中的代发工资与代发住房公积金（不含投资浮盈与非工资转账）；消费默认排除 needs_review 与 excluded_in_analysis 交易。",
     "- **时效性**：stale_days = 账户最新快照日期距 as_of 的天数；超过 30 天表示估值可能滞后。",
   );

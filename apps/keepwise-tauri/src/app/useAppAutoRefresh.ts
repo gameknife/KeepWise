@@ -13,6 +13,7 @@ type Inputs = {
   loadHomeMetrics: boolean;
   ledgerVersion: number;
   fireWithdrawalRate: string;
+  fireDeductLiabilities: boolean;
   accountCatalog: ReturnType<typeof useAccountCatalogController>;
   manualEntry: ReturnType<typeof useManualEntryController>;
   budget: ReturnType<typeof useBudgetController>;
@@ -97,5 +98,5 @@ export function useAppAutoRefresh(inputs: Inputs): void {
   useDebouncedAutoRun(budget.refreshItems, [ledgerVersion], { enabled: isFire, delayMs: 160 });
   useDebouncedAutoRun(budget.refreshOverview, [ledgerVersion, budget.overviewQuery.year ?? ""], { enabled: isFire, delayMs: 160 });
   useDebouncedAutoRun(budget.refreshReview, [ledgerVersion, budget.reviewQuery.year ?? ""], { enabled: isFire, delayMs: 160 });
-  useDebouncedAutoRun(budget.refreshFire, [ledgerVersion, inputs.fireWithdrawalRate], { enabled: isFire || loadHomeMetrics, delayMs: 160 });
+  useDebouncedAutoRun(budget.refreshFire, [ledgerVersion, inputs.fireWithdrawalRate, inputs.fireDeductLiabilities], { enabled: isFire || loadHomeMetrics, delayMs: 160 });
 }

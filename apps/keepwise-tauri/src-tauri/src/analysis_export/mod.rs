@@ -33,6 +33,7 @@ pub struct AnalysisExportRequest {
     pub wealth_curve_preset: Option<String>,
     pub include_consumption_detail: Option<String>,
     pub fire_withdrawal_rate: Option<String>,
+    pub fire_deduct_liabilities: Option<String>,
 }
 
 fn bool_param(raw: Option<&str>, default_value: bool) -> bool {

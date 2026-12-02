@@ -115,6 +115,7 @@ function App() {
   });
   const budgetController = useBudgetController({
     fireWithdrawalRate: appSettings.fireWithdrawalRate,
+    fireDeductLiabilities: appSettings.fireDeductLiabilities,
     onMutation: notifyLocalMutation,
   });
 
@@ -171,6 +172,7 @@ function App() {
     loadHomeMetrics: isMobileHome && databaseController.dbStatus?.ready === true,
     ledgerVersion,
     fireWithdrawalRate: appSettings.fireWithdrawalRate,
+    fireDeductLiabilities: appSettings.fireDeductLiabilities,
     accountCatalog: accountCatalogController,
     manualEntry: manualEntryController,
     budget: budgetController,
@@ -284,6 +286,7 @@ function App() {
                     currentYearText={currentYearText}
                     defaultHideAmounts={amountPrivacyMasked}
                     fireWithdrawalRate={appSettings.fireWithdrawalRate}
+                    fireDeductLiabilities={appSettings.fireDeductLiabilities}
                   />
                 </div>
               ) : null}

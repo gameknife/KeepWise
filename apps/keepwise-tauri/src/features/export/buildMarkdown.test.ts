@@ -146,4 +146,18 @@ describe("buildAnalysisMarkdown", () => {
     expect(markdown).not.toContain("400,000");
     expect(markdown).not.toContain("2,500");
   });
+
+  it("describes investable assets net of liabilities when FIRE deducts them", () => {
+    const deducted = {
+      ...payload,
+      fire: {
+        ...((payload as Record<string, unknown>).fire as Record<string, unknown> | undefined),
+        deduct_liabilities: true,
+        investable_assets: { total_cents: 12_000_000, investment_cents: 12_000_000, cash_cents: 3_000_000, deducted_liability_cents: 3_000_000 },
+      },
+    };
+    const markdown = buildAnalysisMarkdown(deducted, profile, options);
+    expect(markdown).toContain("可投资金融资产（已扣除负债）");
+    expect(markdown).toContain("− 负债 30,000 元");
+  });
 });

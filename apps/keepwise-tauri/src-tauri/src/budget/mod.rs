@@ -40,6 +40,7 @@ pub struct BudgetYearQueryRequest {
 pub struct FireProgressQueryRequest {
     pub year: Option<String>,
     pub withdrawal_rate: Option<String>,
+    pub deduct_liabilities: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]

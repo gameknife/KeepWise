@@ -27,6 +27,7 @@ type AnalysisExportSectionProps = {
   currentYearText: string;
   defaultHideAmounts: boolean;
   fireWithdrawalRate: string;
+  fireDeductLiabilities: boolean;
 };
 
 type StoredExportState = {
@@ -99,6 +100,7 @@ export function AnalysisExportSection({
   currentYearText,
   defaultHideAmounts,
   fireWithdrawalRate,
+  fireDeductLiabilities,
 }: AnalysisExportSectionProps) {
   const initialState = useMemo(() => parseStoredExportState(defaultHideAmounts), [defaultHideAmounts]);
   const [year, setYear] = useState(currentYearText);
@@ -128,6 +130,7 @@ export function AnalysisExportSection({
       wealth_curve_preset: wealthCurvePreset,
       include_consumption_detail: options.includeConsumptionDetail ? "true" : "false",
       fire_withdrawal_rate: exportWithdrawalRate,
+      fire_deduct_liabilities: fireDeductLiabilities ? "true" : "false",
     },
   );
 
@@ -172,11 +175,12 @@ export function AnalysisExportSection({
           wealth_curve_preset: wealthCurvePreset,
           include_consumption_detail: options.includeConsumptionDetail ? "true" : "false",
           fire_withdrawal_rate: exportWithdrawalRate,
+          fire_deduct_liabilities: fireDeductLiabilities ? "true" : "false",
         }),
         loadCatalogAndNotes(),
       ]);
     },
-    [year, wealthCurvePreset, options.includeConsumptionDetail, exportWithdrawalRate],
+    [year, wealthCurvePreset, options.includeConsumptionDetail, exportWithdrawalRate, fireDeductLiabilities],
     { enabled: isActive, delayMs: 200 },
   );
 
@@ -230,6 +234,7 @@ export function AnalysisExportSection({
         wealth_curve_preset: wealthCurvePreset,
         include_consumption_detail: options.includeConsumptionDetail ? "true" : "false",
         fire_withdrawal_rate: exportWithdrawalRate,
+        fire_deduct_liabilities: fireDeductLiabilities ? "true" : "false",
       });
     } catch (err) {
       setNotesError(toErrorMessage(err));
