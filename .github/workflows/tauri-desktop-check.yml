@@ -22,6 +22,9 @@ jobs:
     timeout-minutes: 30
     env:
       KEEPWISE_DIFF_REPORT_DIR: ${{ github.workspace }}/.artifacts/tauri-desktop-check
+      # Same layout as release.yml and local development: the repo and keep-suite-kit
+      # are siblings, so the app's file: npm deps and Cargo path deps resolve.
+      APP_DIR: KeepWise/apps/keepwise-tauri
 
     defaults:
       run:
@@ -30,49 +33,69 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          path: KeepWise
+
+      - name: Checkout sibling keep-suite-kit
+        uses: actions/checkout@v4
+        with:
+          repository: gameknife/keep-suite-kit
+          path: keep-suite-kit
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
-          cache-dependency-path: "apps/keepwise-tauri/package-lock.json"
+          cache-dependency-path: |
+            KeepWise/apps/keepwise-tauri/package-lock.json
+            keep-suite-kit/package-lock.json
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ env.APP_DIR }}/src-tauri
+          key: desktop-check
+
+      - name: Build keep-suite-kit
+        working-directory: keep-suite-kit
+        run: npm ci && npm run build
+
       - name: Install frontend deps
-        working-directory: apps/keepwise-tauri
+        working-directory: ${{ env.APP_DIR }}
         run: npm ci
 
       - name: Frontend build
         id: frontend_build
-        working-directory: apps/keepwise-tauri
+        working-directory: ${{ env.APP_DIR }}
         run: npm run build
 
       - name: Frontend and IPC boundary check
         id: boundary_check
-        working-directory: apps/keepwise-tauri
+        working-directory: ${{ env.APP_DIR }}
         run: npm run test:boundaries
 
       - name: Frontend unit tests
         id: frontend_test
-        working-directory: apps/keepwise-tauri
+        working-directory: ${{ env.APP_DIR }}
         run: npm run test:frontend
 
       - name: Rust check
         id: rust_check
-        working-directory: apps/keepwise-tauri
+        working-directory: ${{ env.APP_DIR }}
         run: cargo check --manifest-path src-tauri/Cargo.toml
 
       - name: Rust regression subset
         id: rust_regression
-        working-directory: apps/keepwise-tauri
+        working-directory: ${{ env.APP_DIR }}
         run: npm run test:rust:regression
 
       - name: Core analytics diff regression
         id: core_diff
-        working-directory: apps/keepwise-tauri
+        working-directory: ${{ env.APP_DIR }}
         run: npm run test:diff:core
 
       - name: Write desktop-check regression summary
