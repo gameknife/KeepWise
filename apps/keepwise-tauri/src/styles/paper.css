@@ -1,0 +1,349 @@
+/* ==========================================================================
+   KeepWise · 森系手记 paper layer
+   The Keep Suite paper tone applied to KeepWise's components: cover-plate page
+   headings, serif titles and light serif figures, plate-toned focal cards, flat
+   muted accent controls. Colours come from tokens.css (mapped from the kit).
+   ========================================================================== */
+
+/* ── Page cover (PageCover → kit CoverPlate) ── */
+.kw-page-cover {
+  min-height: 0;
+  padding: 26px 30px 24px;
+  align-items: flex-end;
+}
+
+/* KeepWise keeps its page controls on the right, so the fern grows mid-plate. */
+.kw-page-cover .ks-cover-fern {
+  right: auto;
+  left: 24%;
+}
+
+.kw-page-cover .ks-cover-twig {
+  left: 52%;
+}
+
+.kw-page-cover .ks-cover-title {
+  margin-top: 10px;
+  font-size: 27px;
+  letter-spacing: 0.04em;
+}
+
+.kw-page-cover .ks-cover-sub {
+  margin-top: 4px;
+  font-size: 13.5px;
+}
+
+.kw-page-cover .page-header-controls {
+  gap: 0.65rem;
+}
+
+.kw-page-cover .segmented-control {
+  background: color-mix(in srgb, var(--ks-surface) 55%, transparent);
+  border-color: transparent;
+}
+
+.kw-page-cover .segmented-btn.active {
+  background: var(--ks-surface);
+  box-shadow: var(--ks-shadow-pill);
+}
+
+.kw-page-cover .inline-year-picker {
+  color: var(--text-secondary);
+}
+
+.kw-page-cover .inline-year-picker select {
+  background-color: color-mix(in srgb, var(--ks-surface) 70%, transparent);
+  border-color: transparent;
+}
+
+/* Phones: the mobile header already names the page, keep only the controls. */
+.mobile-shell .kw-page-cover {
+  padding: 0;
+  min-height: 0;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+
+.mobile-shell .kw-page-cover .ks-cover-art,
+.mobile-shell .kw-page-cover .ks-cover-copy {
+  display: none;
+}
+
+.mobile-shell .kw-page-cover:not(:has(.ks-cover-actions)) {
+  display: none;
+}
+
+.mobile-shell .kw-page-cover .segmented-control {
+  background: var(--bg-segmented);
+  border-color: var(--border-hairline);
+}
+
+.mobile-shell .kw-page-cover .segmented-btn.active {
+  background: var(--bg-segmented-active);
+  box-shadow: none;
+}
+
+/* ── Shell & sidebar ── */
+.workspace-layout {
+  grid-template-columns: 232px minmax(0, 1fr);
+}
+
+.workspace-sidebar {
+  backdrop-filter: none;
+  border-right-color: var(--border-hairline);
+}
+
+.workspace-brand-mark {
+  background: var(--kw-accent);
+  box-shadow: none;
+  color: var(--kw-on-accent);
+}
+
+.sidebar-quick-entry-btn {
+  height: 40px;
+  border-radius: 10px;
+  color: var(--kw-on-accent);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.sidebar-quick-entry-btn:hover {
+  transform: none;
+}
+
+.tab-nav {
+  gap: 0.2rem;
+}
+
+.tab-nav-btn {
+  height: 42px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.tab-nav-btn.active {
+  background: var(--bg-plate);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.tab-nav-btn.active .tab-nav-icon {
+  color: var(--kw-accent-text);
+}
+
+.tab-nav-divider {
+  background: var(--border-hairline);
+}
+
+.workspace-sidebar-footer {
+  border-top-color: var(--border-hairline);
+}
+
+.sidebar-tool-btn.active {
+  background: var(--bg-plate);
+  color: var(--kw-accent-text);
+}
+
+.sync-status-dot.dot-pending {
+  background: var(--tone-amber-text);
+}
+
+.workspace-content {
+  padding: 1.75rem 2rem 2.4rem;
+}
+
+.stack {
+  gap: 1.15rem;
+}
+
+/* ── Cards, titles, figures ── */
+.card {
+  border-color: var(--border-hairline);
+}
+
+.panel {
+  padding: 22px 24px;
+}
+
+.panel-header h2,
+.panel-header h3,
+.panel-header-inline h3,
+.preview-header h3,
+.subcard h3,
+.history-drawer-title-row h3 {
+  font-family: var(--kw-font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+}
+
+.sparkline-title {
+  font-family: var(--kw-font-serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.eyebrow {
+  color: var(--kw-accent-text);
+  letter-spacing: 0.24em;
+  font-weight: 500;
+}
+
+.preview-subtle code,
+.preview-note code {
+  font-weight: 500;
+}
+
+.preview-stat-value,
+.wealth-kpi-value {
+  font-family: var(--kw-font-serif);
+  font-size: 1.55rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.wealth-hero-value,
+.return-analysis-focus-value,
+.fire-progress-focus-value {
+  font-family: var(--kw-font-serif);
+  font-size: 2.45rem;
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+}
+
+.wealth-hero-card,
+.return-analysis-focus,
+.fire-progress-focus {
+  border-radius: 16px;
+}
+
+.wealth-hero-badge {
+  font-weight: 500;
+}
+
+.wealth-kpi-card {
+  border-color: var(--border-hairline);
+}
+
+.wealth-kpi-card:hover {
+  transform: none;
+}
+
+/* Tinted round icons, as in KeepPace's metric cards. */
+.wealth-kpi-icon,
+.wealth-account-badge {
+  border-radius: 999px;
+}
+
+.wealth-account-badge {
+  font-weight: 600;
+}
+
+.wealth-kpi-icon.tone-cash,
+.wealth-account-badge.kind-cash {
+  background: color-mix(in srgb, var(--chart-cash) 14%, transparent);
+}
+
+.wealth-kpi-icon.tone-inv,
+.wealth-account-badge.kind-investment {
+  background: color-mix(in srgb, var(--chart-inv) 15%, transparent);
+}
+
+.wealth-account-badge.kind-real_estate {
+  background: color-mix(in srgb, var(--chart-re) 15%, transparent);
+}
+
+.wealth-kpi-icon.tone-debt,
+.wealth-account-badge.kind-liability {
+  background: color-mix(in srgb, var(--chart-debt) 14%, transparent);
+}
+
+.stacked-wealth-legend-swatch.debt,
+.stacked-wealth-tooltip-swatch.debt {
+  background: color-mix(in srgb, var(--chart-debt) 16%, transparent);
+  border-color: var(--chart-debt);
+}
+
+/* ── Controls ── */
+.segmented-control {
+  background: var(--bg-segmented);
+  border-color: var(--border-hairline);
+}
+
+.segmented-btn.active {
+  background: var(--bg-segmented-active);
+  border-color: transparent;
+  color: var(--kw-accent-text);
+  box-shadow: none;
+}
+
+.primary-btn,
+.secondary-btn,
+.danger-btn {
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+.primary-btn {
+  color: var(--kw-on-accent);
+}
+
+.secondary-btn {
+  border-color: var(--border-subtle);
+}
+
+.settings-segmented-btn.active,
+.kw-date-calendar .react-datepicker__day--selected,
+.kw-date-calendar .react-datepicker__day--keyboard-selected {
+  color: var(--kw-on-accent);
+}
+
+/* ── Mobile home ── */
+/* Rows of the scrolling home grid size to their content, so the plate is not squeezed. */
+.mobile-home-grid {
+  grid-auto-rows: max-content;
+}
+
+.mobile-home-cover {
+  grid-column: 1 / -1;
+}
+
+.mobile-home-tile-metric strong {
+  font-family: var(--kw-font-serif);
+  font-weight: 400;
+}
+
+.mobile-home-tile.mobile-home-action {
+  background: var(--bg-plate);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.mobile-home-tile {
+  border-color: var(--border-hairline);
+}
+
+.mobile-home-tile-heading {
+  font-weight: 600;
+}
+
+/* Serif figures run wider than the old bold sans: step them down on phones. */
+.mobile-shell .wealth-hero-value,
+.mobile-shell .return-analysis-focus-value,
+.mobile-shell .fire-progress-focus-value {
+  font-size: 2rem;
+}
+
+.mobile-shell .preview-stat-value {
+  font-size: 1.15rem;
+}
+
+.mobile-shell .wealth-kpi-value {
+  font-size: 1.02rem;
+}

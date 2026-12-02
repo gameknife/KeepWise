@@ -160,7 +160,7 @@ export function InvestmentCurvePreview({
         })
         .filter((detail): detail is { accountName: string; amount: number } => detail !== null);
       if (!label || !Number.isFinite(value) || transferDetails.length === 0) return null;
-      const color = totalTransfer > 0 ? "#10b981" : totalTransfer < 0 ? "#f43f5e" : "#d97706";
+      const color = totalTransfer > 0 ? "#4f8a6a" : totalTransfer < 0 ? "#b8604f" : "#c2873d";
       const tooltipTitle =
         totalTransfer > 0
           ? `当日净投入 ${formatSignedFlow(totalTransfer)}`
@@ -182,16 +182,16 @@ export function InvestmentCurvePreview({
       ): marker is { label: string; color: string; tooltipTitle: string; tooltipLines: string[] } => marker !== null,
     );
   const benchmarkColorMap: Record<string, string> = {
-    sse: "#3b82f6",
-    hsi: "#10b981",
-    sp500: "#f43f5e",
+    sse: "#5b7fa6",
+    hsi: "#4f8a6a",
+    sp500: "#b8604f",
   };
   const returnComparisonSeries = [
     {
       id: "account",
       label: accountName,
       points: returnPoints,
-      color: "#d97706",
+      color: "#c2873d",
       dashed: false,
     },
     ...benchmarkCurves
@@ -211,7 +211,7 @@ export function InvestmentCurvePreview({
           id: key || label,
           label,
           points,
-          color: benchmarkColorMap[key] ?? "#6366f1",
+          color: benchmarkColorMap[key] ?? "#6d73a8",
           dashed: false,
         };
       })
@@ -235,7 +235,7 @@ export function InvestmentCurvePreview({
         ? {
             title: "总资产曲线",
             points: assetPoints,
-            color: "#3b82f6",
+            color: "#5b7fa6",
             markers: assetTransferMarkers,
             valueFormatter: (v: number) => formatCentsShort(v),
             tooltipFormatter: (p: { label: string; value: number }) => `${p.label} · ${formatCentsShort(p.value)} 元`,
@@ -244,7 +244,7 @@ export function InvestmentCurvePreview({
         ? {
             title: "累计净增长曲线",
             points: netGrowthPoints,
-            color: "#10b981",
+            color: "#4f8a6a",
             valueFormatter: (v: number) => formatCentsShort(v),
             tooltipFormatter: (p: { label: string; value: number }) => `${p.label} · ${formatCentsShort(p.value)} 元`,
           }
@@ -252,7 +252,7 @@ export function InvestmentCurvePreview({
               title: "累计收益率曲线",
               points: returnPoints,
               series: visibleReturnComparisonSeries,
-              color: "#d97706",
+              color: "#c2873d",
               valueFormatter: (v: number) => `${(v * 100).toFixed(1)}%`,
               tooltipFormatter: (p: { label: string; value: number }) => `${p.label} · ${formatRatePct(p.value)}`,
              multiTooltipFormatter: ({ value }: { label: string; seriesLabel: string; value: number }) =>

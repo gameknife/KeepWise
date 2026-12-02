@@ -287,7 +287,7 @@ export function BasePreviewStat({
 export function LineAreaChart({
   points,
   series,
-  color = "#0d9488",
+  color = "#3f8a84",
   xLabelFormatter,
   valueFormatter,
   tooltipFormatter,
@@ -323,7 +323,7 @@ export function LineAreaChart({
     ? series.map((item, idx) => ({
         id: item.id || `series-${idx}`,
         label: item.label || `系列${idx + 1}`,
-        color: item.color ?? (idx === 0 ? color : "#6366f1"),
+        color: item.color ?? (idx === 0 ? color : "#6d73a8"),
         dashed: item.dashed ?? false,
         points: item.points.filter((point) => Number.isFinite(point.value)),
       }))
@@ -621,7 +621,7 @@ export function LineAreaChart({
                 cy={point.y}
                 r={8}
                 className="line-area-marker-ring"
-                style={{ stroke: point.marker.color ?? "#d97706" }}
+                style={{ stroke: point.marker.color ?? "#c2873d" }}
               />
             ) : null}
             <circle
@@ -629,7 +629,7 @@ export function LineAreaChart({
               cy={point.y}
               r={point.isActive ? 4.6 : 3.6}
               className="line-area-marker"
-              style={{ fill: point.marker.color ?? "#d97706" }}
+              style={{ fill: point.marker.color ?? "#c2873d" }}
             />
           </g>
         ))}

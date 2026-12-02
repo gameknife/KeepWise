@@ -254,7 +254,7 @@ function WealthStackedTrendChart({
             patternUnits="userSpaceOnUse"
             patternTransform="rotate(45)"
           >
-            <rect width="8" height="8" fill="rgba(244,63,94,0.08)" />
+            <rect width="8" height="8" fill="rgba(184,96,79,0.08)" />
             <line x1="0" y1="0" x2="0" y2="8" stroke="var(--chart-debt)" strokeOpacity="0.65" strokeWidth="2" />
           </pattern>
           <linearGradient id="wealthAreaCash" x1="0" y1="0" x2="0" y2="1">
@@ -624,7 +624,7 @@ function WealthSankeyDiagram({
                 <path
                   d={path}
                   fill="none"
-                  stroke={String(link.color ?? "#3b82f6")}
+                  stroke={String(link.color ?? "#5b7fa6")}
                   strokeOpacity={0.45}
                   strokeLinecap="butt"
                   strokeWidth={Math.max(2, Number(link.width ?? 2))}
@@ -651,7 +651,7 @@ function WealthSankeyDiagram({
                 height={Math.max(8, Number(node.y1) - Number(node.y0))}
                 rx="0"
                 ry="0"
-                fill={String(node.color ?? "#3b82f6")}
+                fill={String(node.color ?? "#5b7fa6")}
                 opacity="0.92"
                 stroke="var(--bg-surface)"
               >
@@ -667,7 +667,7 @@ function WealthSankeyDiagram({
             const total = nodeValueByName.get(name) ?? 0;
             const ratio = grossTotal > 0 ? (total / grossTotal) * 100 : 0;
             const cardY = (Number(node.y0) + Number(node.y1)) / 2 - categoryCardH / 2;
-            const cardColor = String(node.color ?? "#3b82f6");
+            const cardColor = String(node.color ?? "#5b7fa6");
             return (
               <g key={`cat-card-${name}`}>
                 <rect x={categoryCardBaseX} y={cardY} width={categoryCardW} height={categoryCardH} rx="10" ry="10" fill="var(--bg-surface)" stroke="var(--border-subtle)" />

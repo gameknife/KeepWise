@@ -5,6 +5,7 @@ import { type useAccountCatalogController } from "../accounts/useAccountCatalogC
 import { ImportCenterSections } from "../import/ImportCenterSections";
 import { type ImportSource } from "../import/useImportCenterController";
 import { RulesAdminPanel } from "../rules/RulesAdminPanel";
+import { PageCover } from "../layout/PageCover";
 
 type DataTab = "import" | "accounts" | "rules" | "ledger";
 
@@ -51,8 +52,7 @@ export function DataManagementSection({
 
   return (
     <div className="stack">
-      <div className="page-header-bar">
-        <h2>数据与规则</h2>
+      <PageCover title="数据与规则" sub="账单导入、账户、规则与账本">
         <div className="segmented-control" role="tablist" aria-label="数据管理分区">
           {([
             { id: "import", label: "账单导入" },
@@ -72,7 +72,7 @@ export function DataManagementSection({
             </button>
           ))}
         </div>
-      </div>
+      </PageCover>
 
       {subTab === "import" ? (
         <ImportCenterSections

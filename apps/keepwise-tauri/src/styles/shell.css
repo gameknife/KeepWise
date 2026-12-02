@@ -332,23 +332,6 @@
   margin: 0 auto;
 }
 
-.page-header-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  min-height: 36px;
-}
-
-.page-header-bar h2 {
-  margin: 0;
-  font-size: 1.45rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
-}
-
 .page-header-controls {
   display: flex;
   align-items: center;

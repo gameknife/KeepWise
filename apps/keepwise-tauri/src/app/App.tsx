@@ -25,6 +25,7 @@ import { useAppAutoRefresh } from "./useAppAutoRefresh";
 import { useAppShellController } from "./useAppShellController";
 import { type ProductTabDef, type ProductTabKey } from "../types/app";
 import { readNumber, readString } from "../utils/value";
+import { PageCover } from "../features/layout/PageCover";
 
 const DataManagementSection = lazy(() =>
   import("../features/admin/DataManagementSection").then((module) => ({ default: module.DataManagementSection })),
@@ -306,9 +307,7 @@ function App() {
 
               {activeTab === "export-analysis" ? (
                 <div className="stack">
-                  <div className="page-header-bar">
-                    <h2>导出快照</h2>
-                  </div>
+                  <PageCover title="导出快照" sub="生成并导出 Markdown 资产快照" />
                   <AnalysisExportSection
                     isActive
                     currentYearText={currentYearText}

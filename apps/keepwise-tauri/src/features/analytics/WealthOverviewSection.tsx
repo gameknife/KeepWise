@@ -10,6 +10,7 @@ import { AccountIdSelect, DateInput, SortableHeaderButton, accountKindsForAssetC
 import { WealthCurvePreview, WealthOverviewPreview } from "../wealth/WealthPreviews";
 import { type useWealthController } from "../wealth/useWealthController";
 import { isRecord, readNumber } from "../../utils/value";
+import { PageCover } from "../layout/PageCover";
 
 const RANGE_OPTIONS = [
   { value: "3m", label: "近三月" },
@@ -98,8 +99,7 @@ export function WealthOverviewSection({
 
   return (
     <div className="stack">
-      <div className="page-header-bar">
-        <h2>财富总览</h2>
+      <PageCover title="财富总览" sub="净资产、结构与财富曲线">
         <div className="page-header-controls">
           <div className="segmented-control" role="group" aria-label="时间区间">
             {RANGE_OPTIONS.map((opt) => (
@@ -114,7 +114,7 @@ export function WealthOverviewSection({
             ))}
           </div>
         </div>
-      </div>
+      </PageCover>
 
       <section
         className="card panel"

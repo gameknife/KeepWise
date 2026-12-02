@@ -9,6 +9,7 @@ import { type useRecordsController } from "../records/useRecordsController";
 import { PrivacyPreviewStat as PreviewStat } from "../shared/PrivacyUi";
 import { AccountIdSelect, DateInput, LineAreaChart, SortableHeaderButton, compareSortValues, nextSortState, type AccountSelectOption } from "../shared/UiPrimitives";
 import { isRecord, readNumber } from "../../utils/value";
+import { PageCover } from "../layout/PageCover";
 
 const RANGE_OPTIONS = [
   { value: "3m", label: "近三月" },
@@ -83,8 +84,7 @@ export function ReturnAnalysisSection({
 
   return (
     <div className="stack">
-      <div className="page-header-bar">
-        <h2>投资收益</h2>
+      <PageCover title="投资收益" sub="收益率、净值曲线与指数对比">
         <div className="page-header-controls">
           <div className="segmented-control" role="group" aria-label="收益区间">
             {RANGE_OPTIONS.map((opt) => (
@@ -104,7 +104,7 @@ export function ReturnAnalysisSection({
             ))}
           </div>
         </div>
-      </div>
+      </PageCover>
 
       <section className="card panel panel-flat-content panel-return-analysis">
         <div

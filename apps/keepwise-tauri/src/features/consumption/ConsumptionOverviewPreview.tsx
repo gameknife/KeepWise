@@ -265,7 +265,7 @@ export function ConsumptionOverviewPreview({
     })
     .filter((v): v is { label: string; value: number } => v !== null);
 
-  const palette = ["#3b82f6", "#10b981", "#f59e0b", "#f43f5e", "#8b5cf6", "#0d9488", "#ec4899", "#84cc16"];
+  const palette = ["#5b7fa6", "#4f8a6a", "#c2873d", "#b8604f", "#8573ad", "#3f8a84", "#b86b8a", "#8a9a4a"];
   const categoryColorMap = new Map(
     Array.from(
       new Set([
@@ -527,7 +527,7 @@ export function ConsumptionOverviewPreview({
             <div className="sparkline-title">月度消费趋势</div>
             <LineAreaChart
               points={monthChartPoints}
-              color="#3b82f6"
+              color="#5b7fa6"
               height={230}
               preferZeroBaseline
               maxXTicks={12}

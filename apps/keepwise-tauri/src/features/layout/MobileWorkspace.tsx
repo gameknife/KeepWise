@@ -1,4 +1,4 @@
-import { BrandLockup } from "@keep-suite/ui";
+import { BrandLockup, CoverPlate, chineseDateLabel } from "@keep-suite/ui";
 import { type ProductTabDef, type ProductTabKey } from "../../types/app";
 import { WorkspaceNavIcon } from "./WorkspaceNavIcon";
 import { WorkspaceTools, type WorkspaceToolProps } from "./WorkspaceTools";
@@ -59,8 +59,18 @@ export function MobileHomeGrid({
   onOpenInvestment: () => void;
   onOpenAsset: () => void;
 }) {
+  const netWorth = metrics["wealth-overview"]?.find((metric) => metric.label === "净资产")?.value;
+  const showNetWorth = netWorth && netWorth !== "-" ? netWorth : undefined;
   return (
     <nav className="mobile-home-grid" aria-label="移动端功能首页">
+      <CoverPlate
+        compact
+        className="mobile-home-cover"
+        titleAs="h2"
+        eyebrow={chineseDateLabel(new Date())}
+        title={showNetWorth ? `净资产 ${showNetWorth}` : "知衡 · 账本手记"}
+        sub="投资、消费与财务自由度，一页记清。"
+      />
       <button type="button" className="mobile-home-tile mobile-home-action" onClick={onOpenInvestment}>
         <span className="mobile-home-tile-heading">
           <span className="mobile-home-tile-icon" aria-hidden="true"><WorkspaceNavIcon tabKey="investment-entry" /></span>

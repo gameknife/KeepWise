@@ -14,6 +14,7 @@ import {
   compareSortValues,
   nextSortState,
 } from "../shared/UiPrimitives";
+import { PageCover } from "./PageCover";
 
 function PreviewStat({ label, value, tone = "default" }: { label: string; value: string | number; tone?: "default" | "good" | "warn" }) {
   return <BasePreviewStat label={label} value={value} tone={tone} valueFormatter={maskAmountValueByLabel} />;
@@ -79,9 +80,7 @@ export function WorkspaceContentPanels({
   if (activeTab === "consumption-analysis") {
     return (
       <div className="stack">
-        <div className="page-header-bar">
-          <h2>消费分析</h2>
-        </div>
+        <PageCover title="消费分析" sub="分类结构、趋势与交易明细" />
         <section className="card panel panel-flat-content panel-consumption-analysis">
           {consumptionOverviewError ? <div className="inline-error" role="alert">{consumptionOverviewError}</div> : null}
           <ConsumptionOverviewPreview
@@ -109,8 +108,7 @@ export function WorkspaceContentPanels({
   if (activeTab === "income-analysis") {
     return (
       <div className="stack">
-        <div className="page-header-bar">
-          <h2>收入分析</h2>
+        <PageCover title="收入分析" sub="工资与公积金趋势">
           <label className="inline-year-picker">
             <span>年份</span>
             <select
@@ -122,7 +120,7 @@ export function WorkspaceContentPanels({
               ))}
             </select>
           </label>
-        </div>
+        </PageCover>
 
         <section className="card panel panel-flat-content panel-income-analysis">
           {salaryIncomeError ? <div className="inline-error" role="alert">{salaryIncomeError}</div> : null}
@@ -143,8 +141,7 @@ export function WorkspaceContentPanels({
   if (activeTab === "budget-fire") {
     return (
       <div className="stack">
-        <div className="page-header-bar">
-          <h2>FIRE进度</h2>
+        <PageCover title="FIRE进度" sub="财务自由度与年度预算复盘">
           <label className="inline-year-picker">
             <span>预算年份</span>
             <select
@@ -160,7 +157,7 @@ export function WorkspaceContentPanels({
               ))}
             </select>
           </label>
-        </div>
+        </PageCover>
 
         <section className="card panel panel-flat-content panel-fire-progress">
           {fireProgressError ? <div className="inline-error" role="alert">{fireProgressError}</div> : null}
