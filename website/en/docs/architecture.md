@@ -9,7 +9,7 @@ description: Tauri 2 + Rust finance engine, boundary validation, and Keep Suite 
 
 - **Native Shell & Analytics Core**: Tauri 2 + Rust stable + SQLite (`keepwise.db`)
 - **Frontend**: React 19 + TypeScript 5.8 + Vite 7 (`apps/keepwise-tauri`)
-- **Design System**: Shared `@keep-suite/tokens` (default `emerald`) and `@keep-suite/brand` `@3x` wordmarks
+- **Design System**: Shared `@keep-suite/tokens` (default `emerald`) and `@keep-suite/brand` vector SVG wordmarks
 
 ## Verification Gates
 

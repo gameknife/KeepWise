@@ -9,7 +9,7 @@ description: KeepWise Tauri 2 + Rust 架构、前端边界校验与核心差分�
 
 - **原生壳层与核心计算**：Tauri 2 + Rust stable + SQLite（`keepwise.db`）
 - **前端工程**：React 19 + TypeScript 5.8 + Vite 7，源码位于 `apps/keepwise-tauri`
-- **视觉体系**：共享 `@keep-suite/tokens`（默认 `emerald` 翡翠私行）与 `@keep-suite/brand` `@3x` 固化字标
+- **视觉体系**：共享 `@keep-suite/tokens`（默认 `emerald` 翡翠私行）与 `@keep-suite/brand` 矢量 SVG 字标
 
 ## 基线回归与质量防线
 
