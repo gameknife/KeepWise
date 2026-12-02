@@ -1,12 +1,12 @@
 # Tauri IPC API Protocol — KeepWise Desktop
 
-> Updated: 2026-11-27. Source of truth: `apps/keepwise-tauri/src-tauri/src/lib.rs` `generate_handler![]`.
+> Updated: 2026-12-02. Source of truth: `apps/keepwise-tauri/src-tauri/src/lib.rs` `generate_handler![]`.
 
 ## Overview
 
 The desktop frontend calls Rust through Tauri v2 `invoke`. The sole Tauri entrypoint is `apps/keepwise-tauri/src/api/desktop/invoke.ts`. All contracts/wrappers are organized by domain under `apps/keepwise-tauri/src/api/desktop/`. React components must not call `invoke` directly.
 
-Current registered command count: **69**.
+Current registered command count: **72**.
 
 ## Command Table
 
@@ -81,6 +81,9 @@ Current registered command count: **69**.
 | 67 | `sync_resolve_conflict` | sync |
 | 68 | `sync_set_auto_policy` | sync |
 | 69 | `share_poster_write_png` | share poster |
+| 70 | `keep_update_check` | updater (keep-tauri-core) |
+| 71 | `keep_update_install` | updater (keep-tauri-core) |
+| 72 | `keep_update_open_notes` | updater (keep-tauri-core) |
 
 ## Payload Conventions
 
