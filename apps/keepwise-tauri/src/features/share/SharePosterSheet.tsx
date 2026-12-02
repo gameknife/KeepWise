@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { getWordmarkSrc } from "@keep-suite/brand";
+import { loadKeepSerif } from "@keep-suite/tokens";
 import { FocusSheet } from "@keep-suite/ui";
 import "./share.css";
-import posterSerifUrl from "../../assets/fonts/keepwise-serif.woff2?url";
 import {
   queryConsumptionReport,
   queryFireProgress,
@@ -17,7 +17,7 @@ import {
 } from "../../api/desktop";
 import { toErrorMessage } from "../../app/requestBuilders";
 import { type AppSettings } from "../../types/app";
-import { POSTER_FONT, POSTER_H, POSTER_W, drawSharePoster, type PosterTheme } from "./drawPoster";
+import { POSTER_H, POSTER_W, drawSharePoster, type PosterTheme } from "./drawPoster";
 import {
   AMOUNT_MODES,
   SHARE_KINDS,
@@ -54,13 +54,7 @@ function loadPosterAssets() {
       img.src = src;
       return img.decode().then(() => img).catch(() => null);
     };
-    const font = new FontFace(POSTER_FONT, `url(${posterSerifUrl}) format("woff2")`, { weight: "300 600" })
-      .load()
-      .then((face) => {
-        document.fonts.add(face);
-      })
-      .catch(() => undefined);
-    assetsPromise = Promise.all([font, loadImage(getWordmarkSrc("keepwise", "light")), loadImage(getWordmarkSrc("keepwise", "dark"))]).then(
+    assetsPromise = Promise.all([loadKeepSerif(), loadImage(getWordmarkSrc("keepwise", "light")), loadImage(getWordmarkSrc("keepwise", "dark"))]).then(
       ([, light, dark]) => ({ light: light ?? undefined, dark: dark ?? undefined }),
     );
   }

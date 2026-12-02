@@ -1,3 +1,4 @@
+import { KEEP_SERIF_FAMILY } from "@keep-suite/tokens";
 import type { GainLossColorScheme } from "../../types/app";
 import type { PosterBody, PosterModel, PosterPlate, PosterTone, ShareKind } from "./posterModel";
 
@@ -62,8 +63,7 @@ const TOKENS: Record<PosterTheme, PosterTokens> = {
   },
 };
 
-export const POSTER_FONT = "KeepWise Serif";
-const SERIF = `"${POSTER_FONT}", "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, serif`;
+const SERIF = `"${KEEP_SERIF_FAMILY}", "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, serif`;
 const SANS = '"Segoe UI Variable", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
 export const POSTER_W = 540;
 export const POSTER_H = 720;
