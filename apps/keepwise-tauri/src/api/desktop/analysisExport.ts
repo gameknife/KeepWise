@@ -22,6 +22,12 @@ export async function queryAnalysisExportSnapshot(
   return invoke<AnalysisExportSnapshotPayload>("analysis_export_snapshot", { req });
 }
 
+export type SharePosterWritePayload = { written: true; path: string; bytes: number };
+
+export async function writeSharePosterPng(req: { path: string; pngBase64: string }): Promise<SharePosterWritePayload> {
+  return invoke<SharePosterWritePayload>("share_poster_write_png", req);
+}
+
 export async function writeAnalysisExportFile(
   req: AnalysisExportWriteFileRequest,
 ): Promise<AnalysisExportWriteFilePayload> {

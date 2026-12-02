@@ -6,7 +6,7 @@
 
 The desktop frontend calls Rust through Tauri v2 `invoke`. The sole Tauri entrypoint is `apps/keepwise-tauri/src/api/desktop/invoke.ts`. All contracts/wrappers are organized by domain under `apps/keepwise-tauri/src/api/desktop/`. React components must not call `invoke` directly.
 
-Current registered command count: **68**.
+Current registered command count: **69**.
 
 ## Command Table
 
@@ -80,6 +80,7 @@ Current registered command count: **68**.
 | 66 | `sync_reconcile` | sync |
 | 67 | `sync_resolve_conflict` | sync |
 | 68 | `sync_set_auto_policy` | sync |
+| 69 | `share_poster_write_png` | share poster |
 
 ## Payload Conventions
 

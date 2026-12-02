@@ -1,4 +1,6 @@
-use super::{analysis_export_snapshot_at_db_path, analysis_export_write_file, AnalysisExportRequest};
+use super::{
+    analysis_export_snapshot_at_db_path, analysis_export_write_file, share_poster_write_png, AnalysisExportRequest,
+};
 use rusqlite::Connection;
 use serde_json::Value;
 use std::fs;
@@ -155,6 +157,31 @@ fn snapshot_exports_fire_withdrawal_rate_and_budget_details_for_seeded_db() {
         .map(|rows| rows.iter().any(|r| r.get("name").and_then(Value::as_str) == Some("生活开支")))
         .unwrap_or(false));
     let _ = fs::remove_file(db_path);
+}
+
+#[test]
+fn share_poster_writes_png_and_rejects_bad_input() {
+    use base64::Engine as _;
+    let png = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+    let encoded = base64::engine::general_purpose::STANDARD.encode(png);
+    let dir = std::env::temp_dir().join(format!("kw_share_poster_{}", Uuid::new_v4()));
+    let target = dir.join("poster.png");
+
+    let ok = share_poster_write_png(
+        target.to_string_lossy().to_string(),
+        format!("data:image/png;base64,{encoded}"),
+    )
+    .expect("write png");
+    assert_eq!(ok.get("bytes").and_then(Value::as_u64), Some(png.len() as u64));
+    assert_eq!(fs::read(&target).expect("read back"), png);
+
+    let wrong_ext =
+        share_poster_write_png(dir.join("poster.jpg").to_string_lossy().to_string(), encoded.clone());
+    assert!(wrong_ext.is_err());
+    let not_png = base64::engine::general_purpose::STANDARD.encode(b"hello world");
+    assert!(share_poster_write_png(target.to_string_lossy().to_string(), not_png).is_err());
+    assert!(share_poster_write_png(target.to_string_lossy().to_string(), "%%%".to_string()).is_err());
+    let _ = fs::remove_dir_all(dir);
 }
 
 #[test]

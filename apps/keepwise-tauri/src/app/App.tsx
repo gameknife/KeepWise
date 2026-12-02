@@ -16,6 +16,7 @@ import { MobileHomeGrid, MobileWorkspaceHeader } from "../features/layout/Mobile
 import { WorkspaceSidebar } from "../features/layout/WorkspaceSidebar";
 import { WorkspaceContentPanels } from "../features/layout/WorkspaceContentPanels";
 import { AppGlobalModals } from "../features/modals/AppGlobalModals";
+import { type ShareKind } from "../features/share/posterModel";
 import { useRecordsController } from "../features/records/useRecordsController";
 import { useSyncRuntimeController } from "../features/sync/useSyncRuntimeController";
 import { useWealthController } from "../features/wealth/useWealthController";
@@ -27,6 +28,9 @@ import { readNumber, readString } from "../utils/value";
 
 const DataManagementSection = lazy(() =>
   import("../features/admin/DataManagementSection").then((module) => ({ default: module.DataManagementSection })),
+);
+const SharePosterSheet = lazy(() =>
+  import("../features/share/SharePosterSheet").then((module) => ({ default: module.SharePosterSheet })),
 );
 const AnalysisExportSection = lazy(() =>
   import("../features/export/AnalysisExportSection").then((module) => ({ default: module.AnalysisExportSection })),
@@ -42,6 +46,14 @@ const PRODUCT_TABS: ProductTabDef[] = [
   { key: "export-analysis", label: "导出快照", subtitle: "生成并导出 Markdown 资产快照", section: "tools" },
 ];
 
+const SHARE_KIND_BY_TAB: Partial<Record<ProductTabKey, ShareKind>> = {
+  "wealth-overview": "worth",
+  "return-analysis": "return",
+  "consumption-analysis": "spend",
+  "income-analysis": "spend",
+  "budget-fire": "fire",
+};
+
 const MOBILE_TAB_ORDER: ProductTabKey[] = [
   "wealth-overview", "return-analysis", "budget-fire", "income-analysis",
   "consumption-analysis", "data-management", "export-analysis",
@@ -50,6 +62,7 @@ const MOBILE_TABS = MOBILE_TAB_ORDER.flatMap((key) => PRODUCT_TABS.filter((tab) 
 
 function App() {
   const [ledgerVersion, setLedgerVersion] = useState(0);
+  const [shareOpen, setShareOpen] = useState(false);
   const currentYearText = String(new Date().getFullYear());
 
   const bumpLedger = () => setLedgerVersion((v) => v + 1);
@@ -186,6 +199,7 @@ function App() {
     accountCatalogController.selectBusy && accountCatalogController.selectOptions.length === 0;
   const workspaceTools = {
     openSettings: () => setSettingsOpen(true),
+    openShare: () => setShareOpen(true),
     amountPrivacyMasked,
     togglePrivacy: () => setAmountPrivacyMasked((value) => !value),
     syncQuickState: syncController.quickState,
@@ -228,6 +242,20 @@ function App() {
           appSettings={appSettings}
           setAppSettings={setAppSettings}
         />
+
+        {shareOpen ? (
+          <Suspense fallback={null}>
+            <SharePosterSheet
+              open={shareOpen}
+              initialKind={(isMobileHome ? undefined : SHARE_KIND_BY_TAB[activeTab]) ?? "return"}
+              resolvedTheme={resolvedTheme}
+              appSettings={appSettings}
+              isMobile={isMobileMode}
+              currentYearText={currentYearText}
+              onClose={() => setShareOpen(false)}
+            />
+          </Suspense>
+        ) : null}
 
         {isMobileHome ? (
           <MobileHomeGrid

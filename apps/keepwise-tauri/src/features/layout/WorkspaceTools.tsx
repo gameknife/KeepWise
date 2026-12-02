@@ -1,5 +1,6 @@
 export type WorkspaceToolProps = {
   openSettings: () => void;
+  openShare?: () => void;
   theme?: { resolved: "light" | "dark"; toggle: () => void };
   amountPrivacyMasked: boolean;
   togglePrivacy: () => void;
@@ -12,6 +13,7 @@ export type WorkspaceToolProps = {
 export function WorkspaceTools({
   className,
   openSettings,
+  openShare,
   theme,
   amountPrivacyMasked,
   togglePrivacy,
@@ -90,6 +92,18 @@ export function WorkspaceTools({
           )}
         </span>
       </button>
+
+      {openShare ? (
+        <button type="button" className="sidebar-tool-btn" onClick={openShare} title="分享手记海报" aria-label="分享手记海报">
+          <span className="sidebar-tool-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3v12" />
+              <path d="m7.5 7.5 4.5-4.5 4.5 4.5" />
+              <path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+            </svg>
+          </span>
+        </button>
+      ) : null}
 
       <button
         type="button"

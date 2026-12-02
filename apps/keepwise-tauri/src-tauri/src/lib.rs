@@ -78,6 +78,7 @@ pub fn run() {
             account_notes::delete_account_note,
             analysis_export::analysis_export_snapshot,
             analysis_export::analysis_export_write_file,
+            analysis_export::share_poster_write_png,
             record_mutations::upsert_manual_investment,
             record_mutations::update_investment_record,
             record_mutations::delete_investment_record,
