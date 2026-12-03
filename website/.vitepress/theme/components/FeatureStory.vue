@@ -210,7 +210,7 @@ const t = computed(() => (lang.value === 'en-US' ? enUS.features : zhCN.features
   overflow: hidden;
   border: 1px solid var(--vp-c-border);
   background: var(--vp-c-bg-alt);
-  box-shadow: 0 26px 60px -30px rgba(15, 23, 42, 0.38);
+  box-shadow: 0 26px 60px -30px rgba(28, 42, 40, 0.36);
 }
 
 .frame-phone figure {

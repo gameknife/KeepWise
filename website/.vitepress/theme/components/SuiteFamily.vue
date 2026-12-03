@@ -43,18 +43,18 @@ const meta = computed(() => (isEn.value ? enUS.meta : zhCN.meta))
 const members = [
   {
     id: 'keepwise',
-    color: '#0d9488',
+    color: '#1f5f58',
     zhInitial: '衡',
     enInitial: 'W',
     zhTitle: '知衡 · KeepWise',
     enTitle: 'KeepWise',
-    zhDesc: '看清家底、收益和离财务自由还有多远。',
-    enDesc: 'See your net worth, returns and how close you are to financial independence.',
+    zhDesc: '看清家底、投资收益、财务自由度与脱敏分享手记。',
+    enDesc: 'See your net worth, returns, FIRE progress and private share posters.',
     siteUrl: 'https://gameknife.github.io/KeepWise/'
   },
   {
     id: 'keeppace',
-    color: '#4d8d60',
+    color: '#2f5a3e',
     zhInitial: '律',
     enInitial: 'P',
     zhTitle: '知律 · KeepPace',
@@ -65,7 +65,7 @@ const members = [
   },
   {
     id: 'keepdesk',
-    color: '#4f46e5',
+    color: '#34477e',
     zhInitial: '序',
     enInitial: 'D',
     zhTitle: '知序 · KeepDesk',
@@ -73,6 +73,17 @@ const members = [
     zhDesc: '项目、常用网站、行情和订阅，开机一屏全看到。',
     enDesc: 'Projects, bookmarks, markets and feeds — all on one screen.',
     siteUrl: 'https://gameknife.github.io/KeepDesk/'
+  },
+  {
+    id: 'keepflow',
+    color: '#8a5526',
+    zhInitial: '脉',
+    enInitial: 'F',
+    zhTitle: '知脉 · KeepFlow',
+    enTitle: 'KeepFlow',
+    zhDesc: '本地代码脉搏、三端 AI 结对会话与 GitHub 协作，收进同一本开发手记。',
+    enDesc: 'Local Git pulse, unified AI pair-coding sessions and GitHub collaboration in one journal.',
+    siteUrl: 'https://gameknife.github.io/KeepFlow/'
   }
 ]
 </script>
@@ -111,7 +122,7 @@ const members = [
 
 .family-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
 }
 
@@ -179,7 +190,7 @@ const members = [
   color: var(--ks-accent-strong);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 760px) {
   .family-grid {
     grid-template-columns: 1fr;
   }

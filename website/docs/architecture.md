@@ -1,15 +1,19 @@
 ---
 title: 技术架构与回归保障
-description: KeepWise Tauri 2 + Rust 架构、前端边界校验与核心差分基线测试说明
+description: KeepWise Tauri 2 + Rust 架构、森系手记纸本视觉体系、前端边界校验与核心差分基线测试说明
 ---
 
 # 技术架构与回归保障
 
 ## 核心架构
 
-- **原生壳层与核心计算**：Tauri 2 + Rust stable + SQLite（`keepwise.db`）
-- **前端工程**：React 19 + TypeScript 5.8 + Vite 7，源码位于 `apps/keepwise-tauri`
-- **视觉体系**：共享 `@keep-suite/tokens`（默认 `emerald` 翡翠私行）与 `@keep-suite/brand` 矢量 SVG 字标
+- **原生壳层与核心计算**：Tauri 2 + Rust stable + SQLite（`keepwise.db`），涵盖修正迪茨投资收益、FIRE 进度（支持可投资金扣除负债口径）、多源账单解析与 1080 × 1440 知衡手记海报导出。
+- **前端工程**：React 19 + TypeScript 5.8 + Vite 7，源码位于 `apps/keepwise-tauri`。
+- **共享套件集成**：
+  - `@keep-suite/tokens`：森系手记纸本浅色 / 夜读深色 × 4 套共享色板（默认 `emerald` 沉翠）与内置 `Keep Serif` 衬线字体；
+  - `@keep-suite/brand`：天平支点品牌图标与矢量 SVG 字标；
+  - `@keep-suite/ui`：`OverlayTitlebar`、`CoverPlate` 扉页、`BrandLockup`、`FocusSheet`、`CosSyncPanel` 与签名更新组件 `UpdatePrompt`；
+  - `keep-tauri-core` & `keep-sync-cos`：便携路径解析、minisign 原位自动更新与端到端加密 COS 同步。
 
 ## 基线回归与质量防线
 

@@ -75,7 +75,7 @@ const macUrl = computed(() => `${latest.value}-macos-universal.dmg`)
   width: 76px;
   height: 76px;
   border-radius: 18px;
-  box-shadow: 0 14px 30px -12px rgba(15, 23, 42, 0.35);
+  box-shadow: 0 14px 30px -12px rgba(28, 42, 40, 0.35);
   margin: 0 auto 22px;
   display: block;
 }

@@ -192,7 +192,7 @@ const prefix = computed(() => (isEn.value ? '/en/' : '/'))
   overflow: hidden;
   border: 1px solid var(--vp-c-border);
   background: var(--vp-c-bg-alt);
-  box-shadow: 0 30px 70px -28px rgba(15, 23, 42, 0.35);
+  box-shadow: 0 30px 70px -28px rgba(28, 42, 40, 0.34);
 }
 
 .window-shot img {

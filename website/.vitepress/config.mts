@@ -10,7 +10,7 @@ export default defineConfig({
   ignoreDeadLinks: true,
   head: [
     ['link', { rel: 'icon', type: 'image/png', href: `${base}brand/appicon_keepwise.png` }],
-    ['meta', { name: 'theme-color', content: '#0d9488' }],
+    ['meta', { name: 'theme-color', content: '#1f5f58' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:title', content: '知衡 · KeepWise — 一个只属于你自己的家庭财富账本' }],
     ['meta', { property: 'og:description', content: '净资产、投资收益、日常收支和财务自由进度，放进同一个安静的应用里。数据只存在你自己的设备上。' }],
