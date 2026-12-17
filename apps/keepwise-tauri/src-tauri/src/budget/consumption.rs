@@ -1,4 +1,22 @@
 use super::*;
+use regex::Regex;
+use std::sync::OnceLock;
+
+// 只用于消费报表分组，分类规则和退款匹配仍使用原商户。
+fn merchant_display_name(raw: &str) -> &str {
+    static SUFFIX: OnceLock<Regex> = OnceLock::new();
+    let suffix = SUFFIX.get_or_init(|| {
+        Regex::new(r"(?:\s*[（(][0-9]{4,}[）)]|\s*(?:账号|卡号|尾号)?[:：]?\s+[0-9]{4,})$").unwrap()
+    });
+    let name = raw.trim();
+    if name.is_empty() {
+        return "未知商户";
+    }
+    match suffix.find(name) {
+        Some(m) if m.start() > 0 => name[..m.start()].trim_end(),
+        _ => name,
+    }
+}
 
 #[cfg_attr(not(test), allow(dead_code))]
 pub fn query_consumption_report_at_db_path(
@@ -341,18 +359,23 @@ pub(super) fn query_consumption_report_with_category_overrides_at_db_path(
         month_bucket.1 += 1;
         month_bucket.2 += if needs_review { 1 } else { 0 };
 
+        let display_name = merchant_display_name(&merchant);
         let merchant_bucket =
             by_merchant
-                .entry(merchant.clone())
+                .entry(display_name.to_string())
                 .or_insert((0, 0, category.clone()));
         merchant_bucket.0 += amount_cents_abs;
         merchant_bucket.1 += 1;
+        if merchant_bucket.2 != category {
+            merchant_bucket.2 = "多个分类".to_string();
+        }
 
         transactions.push(json!({
             "id": rec.get("id").cloned().unwrap_or(Value::String(String::new())),
             "month": month,
             "date": rec.get("date").cloned().unwrap_or(Value::String(String::new())),
             "merchant": merchant,
+            "merchant_display": display_name,
             "description": rec.get("description").cloned().unwrap_or(Value::String(String::new())),
             "category": category,
             "amount": rec.get("amount").cloned().unwrap_or(Value::from(0.0)),

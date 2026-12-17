@@ -517,3 +517,51 @@ fn fire_progress_can_deduct_liabilities_from_investable_assets() {
     assert!(invalid.is_err());
     let _ = fs::remove_file(&db_path);
 }
+
+#[test]
+fn consumption_groups_display_names_without_merging_rules_or_transactions() {
+    let db_path = create_temp_test_db();
+    apply_all_migrations_for_test(&db_path);
+    seed_budget_fire_fixture(&db_path);
+    let conn = Connection::open(&db_path).unwrap();
+    conn.execute_batch(
+        "
+        UPDATE transactions SET merchant_normalized='停车场' WHERE id='tx_exp_1';
+        UPDATE transactions SET merchant_normalized='停车场 123456789' WHERE id='tx_exp_2';
+        UPDATE transactions SET merchant_normalized='停车场（1234）' WHERE id='tx_exp_3';
+    ",
+    )
+    .unwrap();
+    let overrides = HashMap::from([("停车场 123456789".to_string(), "通勤".to_string())]);
+    let report = query_consumption_report_with_category_overrides_at_db_path(
+        &db_path,
+        ConsumptionReportQueryRequest {
+            year: Some("2026".into()),
+        },
+        Some(&overrides),
+    )
+    .unwrap();
+    let merchants = report["merchants"].as_array().unwrap();
+    let group = merchants
+        .iter()
+        .find(|r| r["merchant"] == "停车场")
+        .unwrap();
+    assert_eq!(group["count"], 3);
+    assert_eq!(group["amount"], 600.0);
+    assert_eq!(group["category"], "多个分类");
+    let txs = report["transactions"].as_array().unwrap();
+    assert_eq!(
+        txs.iter()
+            .filter(|r| r["merchant_display"] == "停车场")
+            .count(),
+        3
+    );
+    let tx = txs
+        .iter()
+        .find(|r| r["merchant"] == "停车场 123456789")
+        .unwrap();
+    assert_eq!(tx["category"], "通勤");
+    assert_eq!(txs.iter().filter(|r| r["category"] == "通勤").count(), 1);
+    drop(conn);
+    let _ = fs::remove_file(db_path);
+}

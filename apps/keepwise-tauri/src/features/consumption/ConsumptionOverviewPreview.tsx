@@ -90,6 +90,7 @@ export function ConsumptionOverviewPreview({
     month: string;
     date: string;
     merchant: string;
+    rawMerchant: string;
     description: string;
     category: string;
     amount: number;
@@ -104,7 +105,10 @@ export function ConsumptionOverviewPreview({
     id: typeof row.id === "string" ? row.id : "",
     month: typeof row.month === "string" ? row.month : "",
     date: typeof row.date === "string" ? row.date : "",
-    merchant: typeof row.merchant === "string" && row.merchant ? row.merchant : "未知商户",
+    rawMerchant: typeof row.merchant === "string" ? row.merchant : "",
+    merchant: typeof row.merchant_display === "string" && row.merchant_display
+      ? row.merchant_display
+      : typeof row.merchant === "string" && row.merchant ? row.merchant : "未知商户",
     description: typeof row.description === "string" ? row.description : "",
     category: typeof row.category === "string" && row.category ? row.category : "待分类",
     amount: typeof row.amount === "number" && Number.isFinite(row.amount) ? row.amount : 0,
@@ -126,14 +130,6 @@ export function ConsumptionOverviewPreview({
   const monthOptions = Array.from(new Set(txRows.map((r) => r.month).filter((m) => m)))
     .sort((a, b) => a.localeCompare(b, "zh-Hans-CN", { numeric: true, sensitivity: "base" }));
 
-  const formatMerchantDisplayName = (merchant: string): string => {
-    const normalized = merchant.trim();
-    if (!normalized) return normalized;
-    return normalized
-      .replace(/\s*[（(]\d{4,}[）)]\s*$/, "")
-      .replace(/\s*(?:账号|卡号|尾号)?[:：]?\s+\d{4,}\s*$/, "")
-      .trim();
-  };
   const formatAmountYuan = (amount?: number): string =>
     typeof amount === "number" && Number.isFinite(amount) ? formatCentsShort(Math.round(amount * 100)) : "-";
 
@@ -151,14 +147,14 @@ export function ConsumptionOverviewPreview({
     rows: TxRow[],
     keySelector: (row: TxRow) => K,
   ): Array<Record<string, unknown>> => {
-    const buckets = new Map<K, { amountCents: number; count: number; reviewCount: number; sampleCategory?: string }>();
+    const buckets = new Map<K, { amountCents: number; count: number; reviewCount: number; category: string }>();
     for (const row of rows) {
       const key = keySelector(row);
-      const item = buckets.get(key) ?? { amountCents: 0, count: 0, reviewCount: 0, sampleCategory: row.category };
+      const item = buckets.get(key) ?? { amountCents: 0, count: 0, reviewCount: 0, category: row.category };
       item.amountCents += Math.round(row.amount * 100);
       item.count += 1;
       item.reviewCount += row.needsReview ? 1 : 0;
-      if (!item.sampleCategory) item.sampleCategory = row.category;
+      if (item.category !== row.category) item.category = "多个分类";
       buckets.set(key, item);
     }
     return Array.from(buckets.entries()).map(([key, stat]) => ({
@@ -167,7 +163,7 @@ export function ConsumptionOverviewPreview({
       amount: Number((stat.amountCents / 100).toFixed(2)),
       count: stat.count,
       review_count: stat.reviewCount,
-      category: stat.sampleCategory ?? "",
+      category: stat.category,
     }));
   };
 
@@ -213,6 +209,14 @@ export function ConsumptionOverviewPreview({
       review_count: x.review_count as number,
     }))
     .sort((a, b) => a.month.localeCompare(b.month, "zh-Hans-CN", { numeric: true, sensitivity: "base" }));
+
+  const merchantSources = new Map<string, Map<string, string>>();
+  for (const row of filteredTx) {
+    const sources = merchantSources.get(row.merchant) ?? new Map<string, string>();
+    const category = sources.get(row.rawMerchant);
+    sources.set(row.rawMerchant, category && category !== row.category ? "多个分类" : row.category);
+    merchantSources.set(row.merchant, sources);
+  }
 
   const merchants = buildAgg(filteredTx, (r) => r.merchant)
     .map((x) => ({
@@ -334,7 +338,7 @@ export function ConsumptionOverviewPreview({
     ...selectedMerchants.map((v) => ({
       kind: "merchant" as const,
       value: v,
-      label: `商户: ${formatMerchantDisplayName(v) || v}`,
+      label: `商户: ${v}`,
     })),
   ];
 
@@ -343,6 +347,7 @@ export function ConsumptionOverviewPreview({
     ? filteredTx.filter((r) => {
         const kw = txSearchKeyword.trim().toLowerCase();
         return (
+          r.rawMerchant.toLowerCase().includes(kw) ||
           r.merchant.toLowerCase().includes(kw) ||
           r.description.toLowerCase().includes(kw) ||
           r.category.toLowerCase().includes(kw)
@@ -471,7 +476,7 @@ export function ConsumptionOverviewPreview({
                 onClick={() => toggleMulti(selectedMerchants, row.merchant, setSelectedMerchants)}
                 title={`${row.merchant} | ${formatAmountYuan(row.amount)} 元 | ${row.count} 笔`}
               >
-                {formatMerchantDisplayName(row.merchant) || row.merchant}
+                {row.merchant}
               </button>
             ))}
           </div>
@@ -652,42 +657,49 @@ export function ConsumptionOverviewPreview({
                     <th><SortableHeaderButton label="分类" sortKey="category" activeSortKey={merchantSortKey} sortDir={merchantSortDir} onToggle={(key) => {
                       const next = nextSortState(merchantSortKey, merchantSortDir, key); setMerchantSortKey(next.key); setMerchantSortDir(next.dir);
                     }} /></th>
+                    <th className="num">笔数</th>
                     <th className="num"><SortableHeaderButton label="金额(元)" sortKey="amount" activeSortKey={merchantSortKey} sortDir={merchantSortDir} onToggle={(key) => {
                       const next = nextSortState(merchantSortKey, merchantSortDir, key); setMerchantSortKey(next.key); setMerchantSortDir(next.dir);
                     }} /></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {merchantSorted.slice(0, 20).map((row, idx) => {
-                    const merchant = typeof row.merchant === "string" ? row.merchant : "";
-                    const merchantDisplay = formatMerchantDisplayName(merchant) || merchant;
-                    const rowCategory = typeof row.category === "string" && row.category ? row.category : "待分类";
-                    const isCategoryUpdating = merchantCategoryUpdatingMerchant === merchant;
+                  {merchantSorted.slice(0, 20).map((row) => {
+                    const sources = Array.from(merchantSources.get(row.merchant) ?? []);
+                    const editors = sources.map(([raw, category]) => (
+                      <label key={raw} className="field">
+                        {sources.length > 1 ? <span>{raw}</span> : null}
+                        {raw && onMerchantCategoryChange ? (
+                          <select
+                            aria-label={`修改 ${raw} 的分类`}
+                            className="consumption-merchant-category-select"
+                            value={category}
+                            disabled={merchantCategoryUpdatingMerchant === raw}
+                            onChange={(e) => {
+                              const next = e.target.value;
+                              if (next && next !== category) void onMerchantCategoryChange(raw, next);
+                            }}
+                          >
+                            {category === "多个分类" ? <option disabled>多个分类</option> : null}
+                            {merchantCategoryOptions.map(option => <option key={option}>{option}</option>)}
+                          </select>
+                        ) : category}
+                      </label>
+                    ));
                     return (
-                      <tr key={`${String(row.merchant)}-${idx}`}>
-                        <td className="truncate-cell" title={merchant || undefined}>
-                          {merchantDisplay || "-"}
+                      <tr key={row.merchant}>
+                        <td className="truncate-cell" title={sources.map(([name]) => name).join("、")}>
+                          {row.merchant}
                         </td>
                         <td>
-                          {merchant && onMerchantCategoryChange ? (
-                            <select
-                              className="consumption-merchant-category-select"
-                              value={rowCategory}
-                              disabled={isCategoryUpdating}
-                              onChange={(e) => {
-                                const nextCategory = e.target.value;
-                                if (!nextCategory || nextCategory === rowCategory) return;
-                                void onMerchantCategoryChange(merchant, nextCategory);
-                              }}
-                            >
-                              {merchantCategoryOptions.map((option) => (
-                                <option key={`${merchant}-${option}`} value={option}>{option}</option>
-                              ))}
-                            </select>
-                          ) : (
-                            rowCategory
-                          )}
+                          {sources.length > 1 ? (
+                            <details>
+                              <summary style={{ cursor: "pointer" }}>{row.category} · {sources.length} 个名称</summary>
+                              {editors}
+                            </details>
+                          ) : editors}
                         </td>
+                        <td className="num">{row.count}</td>
                         <td className="num">{typeof row.amount === "number" ? formatAmountYuan(row.amount) : "-"}</td>
                       </tr>
                     );
@@ -733,7 +745,7 @@ export function ConsumptionOverviewPreview({
                 {pagedTx.map((row) => (
                   <tr key={row.id || `${row.date}-${row.merchant}-${row.amount}`} className={row.needsReview ? "row-needs-review" : ""}>
                     <td>{row.date}</td>
-                    <td className="truncate-cell" title={row.merchant}>{formatMerchantDisplayName(row.merchant) || row.merchant}</td>
+                    <td className="truncate-cell" title={row.rawMerchant}>{row.merchant}</td>
                     <td>{row.category}</td>
                     <td className="num">{formatAmountYuan(row.amount)}{row.refund ? <small>（已退 {formatAmountYuan(row.refund)}）</small> : null}</td>
                     <td className="truncate-cell" title={row.description}>{row.description}</td>
