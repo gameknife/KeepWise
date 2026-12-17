@@ -51,7 +51,7 @@ const SHARE_KIND_BY_TAB: Partial<Record<ProductTabKey, ShareKind>> = {
   "wealth-overview": "worth",
   "return-analysis": "return",
   "consumption-analysis": "spend",
-  "income-analysis": "spend",
+  "income-analysis": "balance",
   "budget-fire": "fire",
 };
 
@@ -248,7 +248,7 @@ function App() {
           <Suspense fallback={null}>
             <SharePosterSheet
               open={shareOpen}
-              initialKind={(isMobileHome ? undefined : SHARE_KIND_BY_TAB[activeTab]) ?? "return"}
+              initialKind={(isMobileHome ? undefined : SHARE_KIND_BY_TAB[activeTab]) ?? "annual"}
               resolvedTheme={resolvedTheme}
               appSettings={appSettings}
               isMobile={isMobileMode}

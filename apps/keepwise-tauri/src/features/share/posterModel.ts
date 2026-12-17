@@ -1,16 +1,18 @@
 import { readArray, readNumber, readPath, readString } from "../../utils/value";
 
-export type ShareKind = "return" | "worth" | "alloc" | "spend" | "fire";
+export type ShareKind = "annual" | "balance" | "return" | "worth" | "alloc" | "spend" | "fire";
 // hide：只给比例与指数；level：金额只露量级；show：显示真实金额
 export type AmountMode = "hide" | "level" | "show";
 export type SharePreset = "ytd" | "1y" | "since_inception";
 export type PosterTone = "gain" | "loss" | "ink";
 
 export const SHARE_KINDS: Array<{ key: ShareKind; label: string }> = [
+  { key: "annual", label: "年度回顾" },
+  { key: "balance", label: "结余月历" },
+  { key: "spend", label: "年度账单" },
   { key: "return", label: "投资收益" },
   { key: "worth", label: "净资产" },
   { key: "alloc", label: "资产配置" },
-  { key: "spend", label: "年度账单" },
   { key: "fire", label: "FIRE 进度" },
 ];
 
@@ -21,7 +23,7 @@ export const SHARE_PRESETS: Array<{ key: SharePreset; label: string }> = [
 ];
 
 export const AMOUNT_MODES: Array<{ key: AmountMode; label: string; note: string }> = [
-  { key: "hide", label: "隐藏金额", note: "金额换算成收益率、占比与指数，坐标轴只标百分比。" },
+  { key: "hide", label: "隐藏金额", note: "仅显示比例、指数或记录统计，感想和分类名称会原样展示。" },
   { key: "level", label: "只露量级", note: "金额只以量级出现，如「数十万」「数百万」，不出现具体数字。" },
   { key: "show", label: "显示金额", note: "海报将包含真实金额，分享前请确认接收对象。" },
 ];
@@ -60,6 +62,8 @@ export type PosterBody =
       scale: "share" | "relative";
       rows: Array<{ label: string; pct: number; text: string; highlight: boolean; muted: boolean }>;
     }
+  | { type: "review"; rows: Array<{ label: string; period: string; value: string }> }
+  | { type: "calendar"; months: Array<{ text: string; tone: PosterTone } | null> }
   | { type: "ruler"; pct: number }
   | null;
 
@@ -111,7 +115,7 @@ export function magnitudeText(cents: number): string {
   return "过亿";
 }
 
-function toneOf(value: number): PosterTone {
+export function toneOf(value: number): PosterTone {
   if (value > 0) return "gain";
   if (value < 0) return "loss";
   return "ink";
@@ -129,7 +133,7 @@ function dotRange(from?: string, to?: string) {
   return from.slice(0, 4) === to.slice(0, 4) ? `${f} — ${to.slice(5).replace("-", ".")}` : `${f} — ${to.replace(/-/g, ".")}`;
 }
 
-function badgeFor(mode: AmountMode, hidden: string) {
+export function badgeFor(mode: AmountMode, hidden: string) {
   if (mode === "hide") return hidden;
   if (mode === "level") return "金额仅显示量级";
   return null;
@@ -407,14 +411,11 @@ export function buildAllocPoster(input: { overview: unknown; mode: AmountMode })
 
 /* ── 年度账单 ── */
 
-export function buildSpendPoster(input: { consumption: unknown; income: unknown; year: string; mode: AmountMode }): PosterResult {
-  const { consumption, income, year, mode } = input;
+export function buildSpendPoster(input: { consumption: unknown; year: string; mode: AmountMode }): PosterResult {
+  const { consumption, year, mode } = input;
   const totalYuan = readNumber(consumption, "consumption_total_value") ?? 0;
   const total = Math.round(totalYuan * 100);
   if (total <= 0) return { ok: false, reason: `${year} 年还没有消费记录。` };
-  const incomeCents = readNumber(income, "summary.total_income_cents") ?? 0;
-  const savings = incomeCents > 0 ? (incomeCents - total) / incomeCents : null;
-
   const cats = readArray(consumption, "categories")
     .map((c) => ({ label: readString(c, "category") ?? "待分类", cents: Math.round((readNumber(c, "amount") ?? 0) * 100) }))
     .filter((c) => c.cents > 0)
@@ -426,25 +427,15 @@ export function buildSpendPoster(input: { consumption: unknown; income: unknown;
   let lead: string;
   let figure: PosterFigure;
   let sub: string;
-  const savingsText = savings !== null ? `储蓄率 ${plainPct(savings, 0)}%` : "";
+  const count = readNumber(consumption, "consumption_count") ?? 0;
   if (mode === "hide") {
-    if (savings !== null) {
-      lead = "这一年，我的储蓄率是";
-      figure = { value: plainPct(savings, 0), unit: "%", tone: "ink" };
-      sub = savings >= 0 ? `每赚 100 元，存下 ${Math.round(savings * 100)} 元` : "这一年花得比赚得多";
-    } else {
-      lead = "这一年，花得最多的是";
-      figure = { value: top[0]?.label ?? "—", unit: "", tone: "ink" };
-      sub = top[0] ? `占全部消费 ${share(top[0].cents).toFixed(0)}%` : "";
-    }
-  } else if (mode === "level") {
-    lead = "这一年，我的消费在";
-    figure = { value: magnitudeText(total), unit: "元", tone: "ink" };
-    sub = savingsText || `共 ${readNumber(consumption, "consumption_count") ?? 0} 笔`;
+    lead = "这一年，我记录了";
+    figure = { value: AMOUNT.format(count), unit: "笔消费", tone: "ink" };
+    sub = top[0] ? `消费最多的是${top[0].label}，占 ${share(top[0].cents).toFixed(1)}%` : "";
   } else {
     lead = "这一年，我一共花了";
-    figure = { value: amountText(total), unit: "元", tone: "ink" };
-    sub = savingsText || `共 ${readNumber(consumption, "consumption_count") ?? 0} 笔`;
+    figure = { value: mode === "level" ? magnitudeText(total) : amountText(total), unit: "元", tone: "ink" };
+    sub = `共 ${count} 笔消费`;
   }
 
   const rows = top.map((c, i) => ({ label: c.label, pct: share(c.cents), text: `${share(c.cents).toFixed(0)}%`, highlight: i === 0, muted: false }));
@@ -459,7 +450,7 @@ export function buildSpendPoster(input: { consumption: unknown; income: unknown;
   if (months.length >= 2) {
     const low = months.reduce((a, b) => (b.value < a.value ? b : a));
     const high = months.reduce((a, b) => (b.value > a.value ? b : a));
-    story = `${Number(low.month.slice(5, 7))} 月花得最少，${Number(high.month.slice(5, 7))} 月最多。`;
+    if (low.value !== high.value) story = `${Number(low.month.slice(5, 7))} 月花得最少，${Number(high.month.slice(5, 7))} 月最多。`;
   }
 
   return {
@@ -467,11 +458,11 @@ export function buildSpendPoster(input: { consumption: unknown; income: unknown;
     model: {
       kind: "spend",
       head: "年度账单",
-      kicker: `${year} · 收支`,
+      kicker: `${year} · 消费`,
       plate: { type: "figure", lead, figure, sub },
       body: { type: "bars", title: "钱花在了这些地方", scale: "relative", rows },
       story,
-      badge: badgeFor(mode, "金额已隐藏 · 仅展示比例"),
+      badge: badgeFor(mode, "金额已隐藏"),
       fileStem: `年度账单-${year}`,
     },
   };

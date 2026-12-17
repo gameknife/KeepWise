@@ -1,10 +1,141 @@
 /* 知衡 · 分享手记面板（仅布局，控件复用套件 ks- 样式） */
+.ks-sheet-backdrop.is-modal .ks-sheet-panel:has(.kw-share-sheet) {
+  max-height: calc(100dvh - 40px);
+}
+
 .kw-share-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(365px, 1fr);
+  min-height: 0;
+  overflow: auto;
+}
+
+.kw-share-settings {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 20px;
+  padding: 22px;
+  min-width: 0;
   overflow-y: auto;
+}
+
+.kw-share-preview {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--ks-canvas);
+  padding: 12px;
+  gap: 10px;
+}
+
+.kw-share-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.kw-share-toolbar .ks-seg-btn {
+  white-space: nowrap;
+}
+
+.kw-share-scroll {
+  overflow: auto;
+  min-height: 0;
+  margin-block: auto;
+}
+
+.kw-share-paper {
+  width: min(100%, calc(75dvh - 84px));
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.kw-share-paper:not([hidden]) {
+  display: block;
+}
+
+.kw-share-sheet.is-zoomed {
+  grid-template-columns: minmax(0, 1fr);
+  height: calc(100dvh - 44px);
+}
+
+.kw-share-sheet.is-zoomed .kw-share-scroll {
+  overscroll-behavior: contain;
+}
+
+.kw-share-preview > .ks-btn {
+  flex-shrink: 0;
+}
+
+.kw-share-sheet.is-zoomed .kw-share-settings {
+  display: none;
+}
+
+.kw-share-sheet.is-zoomed .kw-share-paper {
+  cursor: zoom-out;
+}
+
+.ks-sheet-backdrop.is-bottom .kw-share-sheet.is-zoomed {
+  height: calc(86dvh - 60px - var(--ks-inset-bottom, 0px));
+}
+
+.kw-share-filter {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 5px 6px;
+  cursor: pointer;
+}
+
+.kw-share-filter input {
+  margin: 0;
+  accent-color: var(--ks-accent);
+}
+
+.kw-share-settings .ks-seg-btn {
+  padding: 7px 4px;
+}
+
+.kw-share-settings .ks-sync-grid {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+}
+
+@media (max-width: 820px) {
+  .kw-share-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kw-share-sheet:not(.is-zoomed) {
+    grid-auto-rows: max-content;
+  }
+
+  .kw-share-preview {
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  .kw-share-settings {
+    overflow: visible;
+    padding: 16px 6px;
+  }
+
+  .kw-share-paper {
+    width: min(100%, 540px);
+  }
+
+  .kw-share-settings .ks-sync-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kw-share-toolbar .ks-seg-btn {
+    padding-inline: 7px;
+  }
 }
 
 .kw-share-head {
@@ -64,12 +195,11 @@
 }
 
 .kw-share-canvas {
-  width: min(100%, 300px);
+  display: block;
+  width: 100%;
   height: auto;
-  margin: 0 auto;
-  border-radius: 12px;
-  border: 1px solid var(--ks-border);
-  box-shadow: var(--ks-shadow-card);
+  aspect-ratio: 3 / 4;
+  image-rendering: auto;
 }
 
 .kw-share-empty {

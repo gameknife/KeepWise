@@ -75,6 +75,8 @@ const WORDMARK_RATIO = 54 / 38;
 
 // 扭索纹位置：每张一处花环 + 一道波纹，彼此不对称
 const ORNAMENT: Record<ShareKind, { rosette: [number, number]; waves: [number, number, number] }> = {
+  annual: { rosette: [446, 5], waves: [-6, 284, 234] },
+  balance: { rosette: [-28, 268], waves: [234, 442, 24] },
   return: { rosette: [452, -26], waves: [-6, 190, 226] },
   worth: { rosette: [470, 300], waves: [-6, 200, 22] },
   alloc: { rosette: [-64, 318], waves: [250, 440, 22] },
@@ -251,9 +253,44 @@ function drawSplitPlate(ctx: CanvasRenderingContext2D, plate: Extract<PosterPlat
 
 // 底板下方的图表，返回故事句的基线位置
 
-function drawBody(ctx: CanvasRenderingContext2D, body: PosterBody, t: PosterTokens): number {
+function drawBody(ctx: CanvasRenderingContext2D, body: PosterBody, t: PosterTokens, scheme: GainLossColorScheme): number {
   const top = PY + PH + 30;
   if (!body) return top + 18;
+
+  if (body.type === "review") {
+    const step = Math.min(50, 144 / body.rows.length);
+    body.rows.forEach((row, i) => {
+      const y = top + i * step + 20;
+      setText(ctx, 500, 14, t.ink, "left");
+      ctx.fillText(row.label, PX, y);
+      setText(ctx, 400, 12, t.muted, "left", SANS);
+      ctx.fillText(row.period, PX + 128, y);
+      setText(ctx, 500, 18, t.accent, "right");
+      ctx.fillText(row.value, PX + PW, y, 160);
+      ctx.fillStyle = t.rule;
+      ctx.fillRect(PX, y + 11, PW, 0.7);
+    });
+    return top + step * body.rows.length + 30;
+  }
+
+  if (body.type === "calendar") {
+    setText(ctx, 600, 14, t.ink);
+    const wide = body.months.some((month) => month && ctx.measureText(month.text).width > 61);
+    const columns = wide ? 4 : 6;
+    const w = (PW + 6) / columns - 6;
+    const h = wide ? 43 : 66;
+    body.months.forEach((month, i) => {
+      const x = PX + (i % columns) * (w + 6);
+      const y = top + Math.floor(i / columns) * (h + 6);
+      ctx.fillStyle = month ? t.plate : t.track;
+      ctx.fillRect(x, y, w, h);
+      setText(ctx, 500, 11, t.muted, "center", SANS);
+      ctx.fillText(`${i + 1} 月`, x + w / 2, y + (wide ? 15 : 21));
+      setText(ctx, 600, 14, month ? toneColor(month.tone, t, scheme) : t.muted);
+      ctx.fillText(month?.text ?? "—", x + w / 2, y + (wide ? 34 : 47), w - 6);
+    });
+    return top + 173;
+  }
 
   if (body.type === "line") {
     const h = 96;
@@ -492,7 +529,7 @@ export function drawSharePoster(
   if (model.plate.type === "figure") drawFigurePlate(ctx, model.plate, t, options.scheme);
   else drawSplitPlate(ctx, model.plate, t);
 
-  const storyY = drawBody(ctx, model.body, t);
+  const storyY = drawBody(ctx, model.body, t, options.scheme);
   if (model.story) {
     setText(ctx, 400, 14.5, t.ink2);
     wrapLines(ctx, model.story, PW, 2).forEach((line, i) => ctx.fillText(line, cx, storyY + i * 26));
