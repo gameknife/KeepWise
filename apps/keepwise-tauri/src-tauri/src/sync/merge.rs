@@ -18,8 +18,12 @@ pub(super) fn merge_sqlite_db_bytes(remote_db: &[u8], local_db: &[u8]) -> Result
         fs::write(&local_path, local_db).map_err(|e| format!("写入本地临时数据库失败: {e}"))?;
         fs::copy(&remote_path, &merged_path).map_err(|e| format!("初始化合并数据库失败: {e}"))?;
 
+        crate::ledger_db::apply_embedded_migrations(&merged_path)?;
         let conn = rusqlite::Connection::open(&merged_path)
             .map_err(|e| format!("打开合并数据库失败: {e}"))?;
+        // 全库合并时 REPLACE 会先删除旧行，不能级联删除已合并的退款决定。
+        conn.execute_batch("PRAGMA foreign_keys=OFF;")
+            .map_err(|e| format!("准备合并失败: {e}"))?;
         let local_escaped = local_path.to_string_lossy().replace('\'', "''");
         conn.execute_batch(&format!("ATTACH DATABASE '{local_escaped}' AS src;"))
             .map_err(|e| format!("附加本地数据库失败: {e}"))?;
@@ -85,6 +89,7 @@ pub(super) fn merge_sqlite_db_bytes(remote_db: &[u8], local_db: &[u8]) -> Result
 
         conn.execute_batch("DETACH DATABASE src;")
             .map_err(|e| format!("分离本地数据库失败: {e}"))?;
+        crate::refunds::reconcile(&conn)?;
         fs::read(&merged_path).map_err(|e| format!("读取合并数据库失败: {e}"))
     })();
 

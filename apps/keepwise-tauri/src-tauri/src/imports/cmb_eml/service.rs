@@ -54,7 +54,15 @@ fn parse_and_classify_emls_with_rules(
     let mut failed_files_total = 0_usize;
 
     for file in &files {
-        match parse_single_eml(file, &root_for_rel) {
+        let parsed = if file
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
+        {
+            parse_credit_pdf(file, &root_for_rel)
+        } else {
+            parse_single_eml(file, &root_for_rel)
+        };
+        match parsed {
             Ok(mut rows) => parsed_records.append(&mut rows),
             Err(err) => {
                 failed_files_total += 1;

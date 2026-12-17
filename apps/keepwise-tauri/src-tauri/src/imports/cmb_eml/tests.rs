@@ -209,3 +209,17 @@ fn debug_problematic_2026_sample_preview_summary() {
         summary.excluded_count
     );
 }
+
+#[test]
+fn credit_pdf_parses_refunds_across_year_and_repayment_without_trade_date() {
+    let sample="账单日 2026年01月25日\n本期账务明细\n还款\n01/11 自动还款 -100.00 0001 -100.00\n退款\n01/02 01/03 商店 -9.00 0001 -9.00(CN)\n消费\n12/31 01/01 商店 9.00 0001 9.00(CN)";
+    let parsed = parse_credit_text(Path::new("a.pdf"), Path::new("."), sample).unwrap();
+    assert_eq!(parsed.len(), 3);
+    assert_eq!(parsed[0].post_date, "2026-01-11");
+    assert!(parsed[0].trans_date.is_empty());
+    assert_eq!(parsed[1].statement_category, "退款");
+    assert_eq!(parsed[1].amount_cents, -900);
+    assert_eq!(parsed[2].trans_date, "2025-12-31");
+    assert_eq!(parsed[2].post_date, "2026-01-01");
+    assert_eq!(parsed[2].card_last4, "0001");
+}

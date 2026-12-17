@@ -37,7 +37,14 @@ pub(super) fn cmb_eml_import_at_db_path_using_db_rules(
 ) -> Result<Value, String> {
     let (classified, summary) =
         parse_and_classify_emls_from_db(source_path, review_threshold, db_path)?;
-    cmb_eml_persist_classified(db_path, source_path, review_threshold, source_type, classified, summary)
+    cmb_eml_persist_classified(
+        db_path,
+        source_path,
+        review_threshold,
+        source_type,
+        classified,
+        summary,
+    )
 }
 
 #[cfg(test)]
@@ -50,7 +57,14 @@ pub(super) fn cmb_eml_import_at_db_path(
 ) -> Result<Value, String> {
     let (classified, summary) =
         parse_and_classify_emls_with_rules_dir(source_path, review_threshold, rules_dir)?;
-    cmb_eml_persist_classified(db_path, source_path, review_threshold, source_type, classified, summary)
+    cmb_eml_persist_classified(
+        db_path,
+        source_path,
+        review_threshold,
+        source_type,
+        classified,
+        summary,
+    )
 }
 
 fn cmb_eml_persist_classified(
@@ -61,12 +75,13 @@ fn cmb_eml_persist_classified(
     classified: Vec<ClassifiedTransaction>,
     summary: PreviewSummary,
 ) -> Result<Value, String> {
-
     let conn = Connection::open(db_path).map_err(|e| format!("打开数据库失败: {e}"))?;
     conn.execute_batch("PRAGMA foreign_keys = ON;")
         .map_err(|e| format!("设置 foreign_keys 失败: {e}"))?;
     ensure_schema_ready(&conn)?;
 
+    conn.execute_batch("BEGIN IMMEDIATE")
+        .map_err(|e| format!("锁定账本失败: {e}"))?;
     let job_id = Uuid::new_v4().to_string();
     let started_at = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
     let metadata_json = serde_json::to_string(&json!({
@@ -97,6 +112,8 @@ fn cmb_eml_persist_classified(
     let mut error_samples = Vec::<String>::new();
     let total_count = i64::try_from(classified.len()).unwrap_or(i64::MAX);
 
+    let mut reused = 0_i64;
+    let mut seen = HashMap::new();
     for rec in &classified {
         let tx_id = transaction_id(rec, source_type);
         let category_id = category_id_from_name(&rec.expense_category);
@@ -104,13 +121,40 @@ fn cmb_eml_persist_classified(
         let account_name = account_name_from_last4(&rec.txn.card_last4);
 
         let step: Result<(), String> = (|| {
-            let tx = conn
-                .unchecked_transaction()
-                .map_err(|e| format!("开始导入事务失败: {e}"))?;
-            upsert_account(&tx, &account_id, &account_name)?;
-            upsert_category(&tx, &category_id, &rec.expense_category)?;
+            let t = &rec.txn;
+            let offset = seen
+                .entry((
+                    &t.source_path,
+                    account_id.clone(),
+                    &t.trans_date,
+                    &t.post_date,
+                    t.amount_cents,
+                    t.description.replace(' ', ""),
+                ))
+                .or_insert(0_i64);
+            let existing = crate::refunds::existing(
+                &conn,
+                &account_id,
+                &t.trans_date,
+                &t.post_date,
+                t.amount_cents,
+                &t.description,
+                *offset,
+            )?;
+            *offset += 1;
+            if let Some(id) = existing {
+                reused += 1;
+                if t.statement_category == "退款" {
+                    upsert_category(&conn, &category_id, &rec.expense_category)?;
+                    conn.execute("UPDATE transactions SET direction='other',statement_category='退款',category_id=?1,updated_at=datetime('now') WHERE id=?2 AND statement_category!='退款'",params![category_id,id]).map_err(|e|format!("校准退款失败: {e}"))?;
+                }
+                return Ok(());
+            }
+
+            upsert_account(&conn, &account_id, &account_name)?;
+            upsert_category(&conn, &category_id, &rec.expense_category)?;
             upsert_transaction(
-                &tx,
+                &conn,
                 rec,
                 &tx_id,
                 &category_id,
@@ -118,7 +162,7 @@ fn cmb_eml_persist_classified(
                 source_type,
                 &job_id,
             )?;
-            tx.commit().map_err(|e| format!("提交导入事务失败: {e}"))?;
+
             Ok(())
         })();
 
@@ -133,6 +177,7 @@ fn cmb_eml_persist_classified(
         }
     }
 
+    crate::refunds::reconcile(&conn)?;
     let finished_at = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
     conn.execute(
         r#"
@@ -160,12 +205,16 @@ fn cmb_eml_persist_classified(
     )
     .map_err(|e| format!("更新导入任务状态失败: {e}"))?;
 
+    conn.execute_batch("COMMIT")
+        .map_err(|e| format!("提交导入失败: {e}"))?;
     Ok(json!({
         "db_path": db_path.to_string_lossy().to_string(),
         "source_path": source_path.to_string_lossy().to_string(),
         "source_type": source_type,
         "review_threshold": review_threshold,
         "imported_count": imported_count,
+        "reused_count": reused,
+        "refund_count": classified.iter().filter(|r|r.txn.statement_category=="退款").count(),
         "import_error_count": error_count,
         "import_job_id": job_id,
         "summary": preview_summary_to_json(&summary),

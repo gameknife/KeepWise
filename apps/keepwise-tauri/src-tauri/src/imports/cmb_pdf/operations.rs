@@ -6,8 +6,12 @@ pub(super) fn preview_from_db(
     db_path: &Path,
     historical_mortgage_records: &[BankPdfTransaction],
 ) -> Result<Value, String> {
-    let (_header, _rows, preview) =
-        build_preview_and_rows_from_db(pdf_path, review_threshold, db_path, historical_mortgage_records)?;
+    let (_header, _rows, preview) = build_preview_and_rows_from_db(
+        pdf_path,
+        review_threshold,
+        db_path,
+        historical_mortgage_records,
+    )?;
     Ok(preview)
 }
 
@@ -37,9 +41,21 @@ pub(super) fn import_at_db_path_using_db_rules(
     let (header, _records) = parse_pdf(pdf_path)?;
     let historical_mortgage_records =
         load_historical_mortgage_records(db_path, &header.account_last4)?;
-    let (header, rows, preview) =
-        build_preview_and_rows_from_db(pdf_path, review_threshold, db_path, &historical_mortgage_records)?;
-    persist_classified_pdf_rows(db_path, pdf_path, review_threshold, source_type, header, rows, preview)
+    let (header, rows, preview) = build_preview_and_rows_from_db(
+        pdf_path,
+        review_threshold,
+        db_path,
+        &historical_mortgage_records,
+    )?;
+    persist_classified_pdf_rows(
+        db_path,
+        pdf_path,
+        review_threshold,
+        source_type,
+        header,
+        rows,
+        preview,
+    )
 }
 
 #[allow(dead_code)]
@@ -60,7 +76,15 @@ pub(super) fn import_at_db_path(
         rules_root,
         &historical_mortgage_records,
     )?;
-    persist_classified_pdf_rows(db_path, pdf_path, review_threshold, source_type, header, rows, preview)
+    persist_classified_pdf_rows(
+        db_path,
+        pdf_path,
+        review_threshold,
+        source_type,
+        header,
+        rows,
+        preview,
+    )
 }
 
 fn persist_classified_pdf_rows(
@@ -72,12 +96,13 @@ fn persist_classified_pdf_rows(
     rows: Vec<ClassifiedPdfRow>,
     preview: Value,
 ) -> Result<Value, String> {
-
     let conn = Connection::open(db_path).map_err(|e| format!("打开数据库失败: {e}"))?;
     conn.execute_batch("PRAGMA foreign_keys = ON;")
         .map_err(|e| format!("设置 foreign_keys 失败: {e}"))?;
     ensure_schema_ready(&conn)?;
 
+    conn.execute_batch("BEGIN IMMEDIATE")
+        .map_err(|e| format!("锁定账本失败: {e}"))?;
     let job_id = Uuid::new_v4().to_string();
     let started_at = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
     let metadata_json = serde_json::to_string(&json!({
@@ -100,6 +125,7 @@ fn persist_classified_pdf_rows(
     let import_rows: Vec<&ClassifiedPdfRow> = rows.iter().filter(|r| r.include_in_import).collect();
     let import_outcome = import_classified_rows(&conn, &header, &import_rows, source_type, &job_id);
 
+    crate::refunds::reconcile(&conn)?;
     let finished_at = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
     conn.execute(
         r#"
@@ -122,12 +148,16 @@ fn persist_classified_pdf_rows(
     )
     .map_err(|e| format!("更新导入任务状态失败: {e}"))?;
 
+    conn.execute_batch("COMMIT")
+        .map_err(|e| format!("提交导入失败: {e}"))?;
     Ok(json!({
         "db_path": db_path.to_string_lossy().to_string(),
         "source_path": pdf_path.to_string_lossy().to_string(),
         "source_type": source_type,
         "review_threshold": review_threshold,
         "imported_count": import_outcome.imported_count,
+        "refund_count": import_rows.iter().filter(|r|r.rule_tag=="refund").count(),
+        "reused_count": import_outcome.reused_count,
         "duplicate_skipped_count": import_outcome.duplicate_skipped_count,
         "import_error_count": import_outcome.error_count,
         "import_job_id": job_id,

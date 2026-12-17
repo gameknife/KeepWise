@@ -93,6 +93,7 @@ export function ConsumptionOverviewPreview({
     description: string;
     category: string;
     amount: number;
+    refund: number;
     needsReview: boolean;
     confidence: number;
     sourcePath: string;
@@ -107,6 +108,7 @@ export function ConsumptionOverviewPreview({
     description: typeof row.description === "string" ? row.description : "",
     category: typeof row.category === "string" && row.category ? row.category : "待分类",
     amount: typeof row.amount === "number" && Number.isFinite(row.amount) ? row.amount : 0,
+    refund: typeof row.refunded_cents === "number" ? row.refunded_cents / 100 : 0,
     needsReview: typeof row.needs_review === "boolean" ? row.needs_review : false,
     confidence: typeof row.confidence === "number" && Number.isFinite(row.confidence) ? row.confidence : 0,
     sourcePath: typeof row.source_path === "string" ? row.source_path : "",
@@ -733,7 +735,7 @@ export function ConsumptionOverviewPreview({
                     <td>{row.date}</td>
                     <td className="truncate-cell" title={row.merchant}>{formatMerchantDisplayName(row.merchant) || row.merchant}</td>
                     <td>{row.category}</td>
-                    <td className="num">{formatAmountYuan(row.amount)}</td>
+                    <td className="num">{formatAmountYuan(row.amount)}{row.refund ? <small>（已退 {formatAmountYuan(row.refund)}）</small> : null}</td>
                     <td className="truncate-cell" title={row.description}>{row.description}</td>
                     <td>
                       {pendingExcludeId === row.id ? (

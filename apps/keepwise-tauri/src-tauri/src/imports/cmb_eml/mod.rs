@@ -25,7 +25,8 @@ const DEFAULT_REVIEW_THRESHOLD: f64 = 0.70;
 const MANUAL_TX_EXCLUDE_REASON_PREFIX: &str = "[manual_tx_exclude]";
 
 const HEADER_KEYWORDS: [&str; 4] = ["交易日", "记账日", "交易摘要", "人民币金额"];
-const STATEMENT_CATEGORIES: [&str; 9] = [
+const STATEMENT_CATEGORIES: [&str; 10] = [
+    "退款",
     "消费",
     "还款",
     "分期",
@@ -170,7 +171,7 @@ fn trim_text(s: &str) -> String {
 fn resolve_source_path_text(raw: Option<String>) -> Result<String, String> {
     let path = raw.unwrap_or_default().trim().to_string();
     if path.is_empty() {
-        return Err("source_path 必填（可为 .eml 文件或包含 .eml 的目录）".to_string());
+        return Err("source_path 必填（可为信用卡 EML、PDF 或账单目录）".to_string());
     }
     Ok(path)
 }

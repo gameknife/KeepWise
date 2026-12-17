@@ -21,7 +21,7 @@ pub(super) fn query_consumption_report_with_category_overrides_at_db_path(
             .prepare(
                 r#"
                 SELECT DISTINCT SUBSTR(COALESCE(month_key, SUBSTR(COALESCE(posted_at, occurred_at), 1, 7)), 1, 4) AS yr
-                FROM transactions
+                FROM reconciled_transactions
                 WHERE direction = 'expense' AND currency = 'CNY'
                   AND yr IS NOT NULL AND yr != ''
                 ORDER BY yr DESC
@@ -66,7 +66,7 @@ pub(super) fn query_consumption_report_with_category_overrides_at_db_path(
                 t.month_key,
                 t.posted_at,
                 t.occurred_at,
-                t.amount_cents,
+                t.net_cents,
                 t.description,
                 t.merchant_normalized,
                 t.source_file,
@@ -74,10 +74,10 @@ pub(super) fn query_consumption_report_with_category_overrides_at_db_path(
                 t.confidence,
                 t.needs_review,
                 t.excluded_in_analysis,
-                COALESCE(c.name, '待分类') AS expense_category
-            FROM transactions t
+                COALESCE(c.name, '待分类') AS expense_category, t.refunded_cents
+            FROM reconciled_transactions t
             LEFT JOIN categories c ON c.id = t.category_id
-            WHERE t.direction = 'expense'
+            WHERE t.direction = 'expense' AND t.net_cents > 0
               AND t.currency = 'CNY'
               AND COALESCE(t.month_key, SUBSTR(COALESCE(t.posted_at, t.occurred_at), 1, 7)) >= ?1
               AND COALESCE(t.month_key, SUBSTR(COALESCE(t.posted_at, t.occurred_at), 1, 7)) <= ?2
@@ -94,7 +94,7 @@ pub(super) fn query_consumption_report_with_category_overrides_at_db_path(
                 t.month_key,
                 t.posted_at,
                 t.occurred_at,
-                t.amount_cents,
+                t.net_cents,
                 t.description,
                 t.merchant_normalized,
                 t.source_file,
@@ -102,10 +102,10 @@ pub(super) fn query_consumption_report_with_category_overrides_at_db_path(
                 t.confidence,
                 t.needs_review,
                 t.excluded_in_analysis,
-                COALESCE(c.name, '待分类') AS expense_category
-            FROM transactions t
+                COALESCE(c.name, '待分类') AS expense_category, t.refunded_cents
+            FROM reconciled_transactions t
             LEFT JOIN categories c ON c.id = t.category_id
-            WHERE t.direction = 'expense'
+            WHERE t.direction = 'expense' AND t.net_cents > 0
               AND t.currency = 'CNY'
             ORDER BY COALESCE(t.posted_at, t.occurred_at) DESC, t.id DESC
             "#
@@ -132,6 +132,7 @@ pub(super) fn query_consumption_report_with_category_overrides_at_db_path(
         i64,
         i64,
         String,
+        i64,
     );
     let row_mapper = |row: &rusqlite::Row<'_>| -> rusqlite::Result<TxRow> {
         Ok((
@@ -148,6 +149,7 @@ pub(super) fn query_consumption_report_with_category_overrides_at_db_path(
             row.get::<_, i64>(10)?,
             row.get::<_, i64>(11)?,
             row.get::<_, String>(12)?,
+            row.get::<_, i64>(13)?,
         ))
     };
     let tx_rows: Vec<TxRow> = if params_vec.len() == 2 {
@@ -206,6 +208,7 @@ pub(super) fn query_consumption_report_with_category_overrides_at_db_path(
             needs_review_i,
             excluded_in_analysis_i,
             expense_category,
+            refunded_cents,
         ) = row;
 
         let amount_cents_abs = amount_cents.abs();
@@ -257,6 +260,7 @@ pub(super) fn query_consumption_report_with_category_overrides_at_db_path(
             "description": description,
             "category": resolved_category,
             "amount_cents_abs": amount_cents_abs,
+            "refunded_cents": refunded_cents,
             "amount": cents_to_yuan_value(amount_cents_abs),
             "needs_review": needs_review_i != 0,
             "confidence": confidence,
@@ -353,6 +357,7 @@ pub(super) fn query_consumption_report_with_category_overrides_at_db_path(
             "category": category,
             "amount": rec.get("amount").cloned().unwrap_or(Value::from(0.0)),
             "needs_review": needs_review,
+            "refunded_cents": rec["refunded_cents"],
             "confidence": rec.get("confidence").cloned().unwrap_or(Value::from(0.0)),
             "source_path": rec.get("source_path").cloned().unwrap_or(Value::String(String::new())),
         }));

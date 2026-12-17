@@ -128,6 +128,10 @@ pub(super) fn parse_pdf(pdf_path: &Path) -> Result<(PdfHeader, Vec<BankPdfTransa
     for (page_idx, page_text) in pages.iter().enumerate() {
         for raw_line in page_text.lines() {
             let line = normalize_line(raw_line);
+            if line.starts_with("——") || line.starts_with("温馨提示") {
+                flush_current(&mut current, &mut records)?;
+                continue;
+            }
             if line.is_empty() {
                 continue;
             }

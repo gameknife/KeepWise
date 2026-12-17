@@ -108,6 +108,7 @@ pub(super) fn transaction_id(
 pub(super) struct ImportRowsOutcome {
     pub(super) total_count: i64,
     pub(super) imported_count: i64,
+    pub(super) reused_count: i64,
     pub(super) duplicate_skipped_count: i64,
     pub(super) error_count: i64,
     pub(super) error_samples: Vec<String>,
@@ -142,6 +143,7 @@ pub(super) fn import_classified_rows(
     let mut occurrence_counters: HashMap<String, usize> = HashMap::new();
     let mut seen_fingerprints = HashSet::<String>::new();
 
+    let mut seen = HashMap::new();
     for row in rows {
         let fingerprint = parsed_row_fingerprint(row);
         if !seen_fingerprints.insert(fingerprint) {
@@ -156,11 +158,26 @@ pub(super) fn import_classified_rows(
         let category_id = category_id_from_name(&row.expense_category);
 
         let step: Result<(), String> = (|| {
-            let tx = conn
-                .unchecked_transaction()
-                .map_err(|e| format!("开始导入事务失败: {e}"))?;
+            let t = &row.tx;
+            let offset = seen
+                .entry((&t.date, t.amount_cents, t.raw_detail.replace(' ', "")))
+                .or_insert(0_i64);
+            let old = crate::refunds::existing(
+                conn,
+                &format!("acct_cmb_debit_{}", header.account_last4),
+                &t.date,
+                &t.date,
+                t.amount_cents,
+                &t.raw_detail,
+                *offset,
+            )?;
+            *offset += 1;
+            if old.is_some() {
+                outcome.reused_count += 1;
+                return Ok(());
+            }
             upsert_transaction(
-                &tx,
+                conn,
                 row,
                 header,
                 &tx_id,
@@ -168,7 +185,7 @@ pub(super) fn import_classified_rows(
                 source_type,
                 import_job_id,
             )?;
-            tx.commit().map_err(|e| format!("提交导入事务失败: {e}"))?;
+
             Ok(())
         })();
 

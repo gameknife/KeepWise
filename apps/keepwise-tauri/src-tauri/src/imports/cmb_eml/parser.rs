@@ -8,10 +8,10 @@ pub(super) fn collect_eml_files(input_path: &Path) -> Result<(Vec<PathBuf>, Path
         let is_eml = input_path
             .extension()
             .and_then(|s| s.to_str())
-            .map(|s| s.eq_ignore_ascii_case("eml"))
+            .map(|s| s.eq_ignore_ascii_case("eml") || s.eq_ignore_ascii_case("pdf"))
             .unwrap_or(false);
         if !is_eml {
-            return Err("仅支持 .eml 文件或包含 .eml 的目录".to_string());
+            return Err("仅支持信用卡 EML、PDF 或账单目录".to_string());
         }
         let root = input_path
             .parent()
@@ -34,13 +34,13 @@ pub(super) fn collect_eml_files(input_path: &Path) -> Result<(Vec<PathBuf>, Path
         .filter(|p| {
             p.extension()
                 .and_then(|s| s.to_str())
-                .map(|s| s.eq_ignore_ascii_case("eml"))
+                .map(|s| s.eq_ignore_ascii_case("eml") || s.eq_ignore_ascii_case("pdf"))
                 .unwrap_or(false)
         })
         .collect::<Vec<_>>();
     files.sort();
     if files.is_empty() {
-        return Err("没有可解析的 .eml 文件".to_string());
+        return Err("没有可解析的 信用卡 EML 或 PDF 文件".to_string());
     }
     Ok((files, input_path.to_path_buf()))
 }
@@ -214,8 +214,24 @@ pub(super) fn parse_single_eml(
 
     let rows = extract_table_rows(&body);
     let (statement_year, statement_month) = parse_statement_year_month(&rows)?;
-    let header_idx = find_transaction_header_index(&rows)?;
+    parse_credit_rows(
+        path,
+        root_for_rel,
+        &rows,
+        statement_year,
+        statement_month,
+        find_transaction_header_index(&rows)?,
+    )
+}
 
+fn parse_credit_rows(
+    path: &Path,
+    root_for_rel: &Path,
+    rows: &[Vec<String>],
+    statement_year: i32,
+    statement_month: u32,
+    header_idx: usize,
+) -> Result<Vec<ParsedEmlTransaction>, String> {
     let mut current_statement_category = "未分类".to_string();
     let mut out = Vec::new();
     for (source_row_index, row) in rows.iter().enumerate().skip(header_idx + 1) {
@@ -287,4 +303,72 @@ pub(super) fn parse_single_eml(
         });
     }
     Ok(out)
+}
+
+pub(super) fn parse_credit_pdf(
+    path: &Path,
+    root: &Path,
+) -> Result<Vec<ParsedEmlTransaction>, String> {
+    let text = pdf_extract::extract_text(path).map_err(|e| format!("读取信用卡 PDF 失败: {e}"))?;
+    parse_credit_text(path, root, &text)
+}
+
+pub(super) fn parse_credit_text(
+    path: &Path,
+    root: &Path,
+    text: &str,
+) -> Result<Vec<ParsedEmlTransaction>, String> {
+    let date = Regex::new(r"账单日\s*(\d{4})年(\d{1,2})月")
+        .unwrap()
+        .captures(&text)
+        .ok_or("未找到信用卡账单日")?;
+    let (_, details) = text.split_once("本期账务明细").ok_or("缺少信用卡明细")?;
+    let pattern =
+        Regex::new(r"^(?:(\d\d/\d\d)\s+)?(\d\d/\d\d)\s+(.+?)\s+([-+\d,]+\.\d\d)\s+(\d{4})\s+(.+)$")
+            .unwrap();
+    let mut rows = vec![vec![]];
+    let mut count = 0;
+    let mut category = "";
+    for line in details.lines().map(str::trim) {
+        if stat_category_set().contains(line) {
+            category = line;
+            rows.push(vec![line.to_string()]);
+            continue;
+        }
+        if let Some(c) = pattern.captures(line) {
+            if category.is_empty() || (c.get(1).is_none() && category != "还款") {
+                return Err("信用卡明细分区或交易日期缺失".into());
+            }
+            let mut row = (1..=6)
+                .map(|i| c.get(i).map_or("", |v| v.as_str()).to_string())
+                .collect::<Vec<_>>();
+            for d in &mut row[..2] {
+                *d = d.replace('/', "");
+            }
+            row.push(String::new());
+            rows.push(row);
+            count += 1;
+        } else if line.as_bytes().get(2) == Some(&b'/')
+            && line.starts_with(|c: char| c.is_ascii_digit())
+        {
+            return Err(format!("信用卡明细格式异常，第 {} 条", count + 1));
+        }
+    }
+    let records = parse_credit_rows(
+        path,
+        root,
+        &rows,
+        date[1].parse().unwrap(),
+        date[2].parse().unwrap(),
+        0,
+    )?;
+    if count == 0
+        || records.len() != count
+        || records.iter().any(|r| {
+            r.post_date.is_empty() || (r.statement_category == "退款" && r.amount_cents >= 0)
+        })
+    {
+        return Err("请检查信用卡明细日期和退款金额".into());
+    }
+    Ok(records)
 }

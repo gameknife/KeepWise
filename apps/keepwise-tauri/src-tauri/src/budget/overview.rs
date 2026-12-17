@@ -16,9 +16,9 @@ pub fn query_budget_overview_at_db_path(
     let actual_spent_cents = conn
         .query_row(
             r#"
-            SELECT COALESCE(SUM(ABS(amount_cents)), 0) AS spent_cents
-            FROM transactions
-            WHERE direction = 'expense'
+            SELECT COALESCE(SUM(net_cents), 0) AS spent_cents
+            FROM reconciled_transactions
+            WHERE direction = 'expense' AND net_cents > 0
               AND month_key >= ?1
               AND month_key <= ?2
               AND needs_review = 0
@@ -102,9 +102,9 @@ pub fn query_budget_monthly_review_at_db_path(
             SELECT
                 month_key,
                 COUNT(*) AS tx_count,
-                COALESCE(SUM(ABS(amount_cents)), 0) AS spent_cents
-            FROM transactions
-            WHERE direction = 'expense'
+                COALESCE(SUM(net_cents), 0) AS spent_cents
+            FROM reconciled_transactions
+            WHERE direction = 'expense' AND net_cents > 0
               AND month_key >= ?1
               AND month_key <= ?2
               AND needs_review = 0

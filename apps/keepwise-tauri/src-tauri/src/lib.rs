@@ -6,6 +6,7 @@ mod analysis_export;
 mod budget;
 mod imports;
 pub mod investment;
+mod refunds;
 mod ledger_db;
 mod portable;
 mod read_queries;
@@ -89,6 +90,8 @@ pub fn run() {
             transaction_mutations::confirm_transaction_review,
             imports::yzxy::yzxy_preview_file,
             imports::yzxy::yzxy_import_file,
+            refunds::refund_review,
+            refunds::refund_decide,
             imports::cmb_eml::cmb_eml_preview,
             imports::cmb_eml::cmb_eml_import,
             imports::cmb_pdf::cmb_bank_pdf_preview,

@@ -362,8 +362,8 @@ pub fn query_transactions_at_db_path(
             t.category_id,
             t.excluded_in_analysis,
             t.exclude_reason,
-            COALESCE(c.name, '待分类') AS expense_category
-        FROM transactions t
+            COALESCE(c.name, '待分类') AS expense_category, t.refunded_cents,t.net_cents
+        FROM reconciled_transactions t
         LEFT JOIN categories c ON c.id = t.category_id
         {where_sql}
         ORDER BY {sort_sql}
@@ -392,6 +392,8 @@ pub fn query_transactions_at_db_path(
                 row.get::<_, i64>(11)?,
                 row.get::<_, Option<String>>(12)?,
                 row.get::<_, String>(13)?,
+                row.get::<_, i64>(14)?,
+                row.get::<_, i64>(15)?,
             ))
         })
         .map_err(|e| format!("查询交易记录失败: {e}"))?;
@@ -415,6 +417,8 @@ pub fn query_transactions_at_db_path(
             excluded_in_analysis_raw,
             exclude_reason_opt,
             expense_category,
+            refunded_cents,
+            net_cents,
         ) = row.map_err(|e| format!("读取交易记录失败: {e}"))?;
         let excluded = excluded_in_analysis_raw != 0;
         let reason = exclude_reason_opt.unwrap_or_default();
@@ -445,6 +449,8 @@ pub fn query_transactions_at_db_path(
             "excluded_in_analysis": if excluded { 1 } else { 0 },
             "exclude_reason": reason,
             "expense_category": expense_category,
+            "refunded_cents": refunded_cents,
+            "net_cents": net_cents,
             "manual_excluded": manual_excluded,
             "manual_exclude_reason": manual_exclude_reason,
         }));
@@ -453,7 +459,7 @@ pub fn query_transactions_at_db_path(
     let summary_sql = format!(
         r#"
         SELECT COUNT(*) AS count, COALESCE(SUM(t.amount_cents), 0) AS total_cents
-        FROM transactions t
+        FROM reconciled_transactions t
         LEFT JOIN categories c ON c.id = t.category_id
         {where_sql}
         "#

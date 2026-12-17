@@ -162,8 +162,8 @@ export function useImportCenterController({
       const selected = await open({
         multiple: false,
         directory,
-        title: directory ? "选择包含招行 EML 账单的目录（递归扫描）" : "选择招行 EML 账单文件",
-        ...(directory ? {} : { filters: [{ name: "EML", extensions: ["eml"] }, { name: "All Files", extensions: ["*"] }] }),
+        title: directory ? "选择包含招行信用卡 EML / PDF 账单的目录（递归扫描）" : "选择招行信用卡 EML / PDF 账单文件",
+        ...(directory ? {} : { filters: [{ name: "信用卡 EML / PDF", extensions: ["eml", "pdf"] }, { name: "All Files", extensions: ["*"] }] }),
       });
       if (typeof selected === "string" && selected.trim()) setEmlSourcePath(selected);
     } catch (err) {
@@ -174,7 +174,7 @@ export function useImportCenterController({
   async function handleCmbEmlRunImportFlow() {
     const sourcePath = emlSourcePath.trim();
     if (!sourcePath) {
-      setEmlPreviewError("请先选择 EML 文件或目录");
+      setEmlPreviewError("请先选择 信用卡 EML / PDF 文件或目录");
       return;
     }
     setEmlPreviewBusy(true);

@@ -46,6 +46,8 @@ export type QueryTransactionRow = {
   excluded_in_analysis: 0 | 1;
   exclude_reason: string;
   expense_category: string;
+  refunded_cents: number;
+  net_cents: number;
   manual_excluded: boolean;
   manual_exclude_reason: string;
 };

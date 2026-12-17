@@ -298,6 +298,23 @@ pub(super) fn classify_transactions(
             continue;
         }
 
+        if tx.summary == "快捷退款" && tx.amount_cents > 0 {
+            rows.push(ClassifiedPdfRow {
+                tx: tx.clone(),
+                include_in_import: true,
+                include_in_expense_analysis: false,
+                rule_tag: "refund".into(),
+                expense_category: "非消费/退款".into(),
+                direction: "other".into(),
+                confidence: 1.0,
+                needs_review: 0,
+                excluded_in_analysis: 1,
+                exclude_reason: "退款流水".into(),
+            });
+            bump("refund", Some(tx.amount_cents));
+            continue;
+        }
+
         if tx.summary == "代发工资" && tx.amount_cents > 0 {
             rows.push(ClassifiedPdfRow {
                 tx: tx.clone(),

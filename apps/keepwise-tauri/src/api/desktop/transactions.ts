@@ -37,3 +37,24 @@ export async function confirmTransactionReview(
 ): Promise<TransactionReviewConfirmationPayload> {
   return invoke<TransactionReviewConfirmationPayload>("confirm_transaction_review", { req });
 }
+
+export type RefundReview = {
+  rows: {
+    id: string;
+    date: string;
+    name: string;
+    amount: number;
+    decision: "auto" | "confirmed" | "rejected" | null;
+    purchase: string | null;
+    options: { id: string; name: string; date: string; amount: number; net: number; excluded: number }[];
+  }[];
+  duplicates: { date: string; name: string; amount: number; count: number }[];
+};
+
+export async function reviewRefunds() {
+  return invoke<RefundReview>("refund_review");
+}
+
+export async function decideRefund(id: string, purchase: string | null) {
+  return invoke<RefundReview>("refund_decide", { id, purchase });
+}

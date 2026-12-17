@@ -360,7 +360,7 @@ fn deduped_cmb_pdf_income_cte() -> &'static str {
             statement_category,
             COALESCE(NULLIF(TRIM(merchant_normalized), ''), NULLIF(TRIM(merchant), ''), '未知来源') AS employer,
             amount_cents
-        FROM transactions
+        FROM reconciled_transactions
         WHERE source_type = 'cmb_bank_pdf'
           AND direction = 'income'
           AND month_key >= ?1

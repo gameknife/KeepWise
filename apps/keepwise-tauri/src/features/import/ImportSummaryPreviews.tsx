@@ -103,7 +103,7 @@ export function CmbEmlPreviewSummaryReport({
   return (
     <>
       <div className="preview-stat-grid">
-        <PreviewStat label="EML 文件数" value={files} />
+        <PreviewStat label="信用卡 EML / PDF 文件数" value={files} />
         <PreviewStat label="记录数" value={records} tone={records > 0 ? "good" : "warn"} />
         <PreviewStat label="消费记录数" value={consume} />
         <PreviewStat label="待确认数" value={review} tone={review > 0 ? "warn" : "good"} />

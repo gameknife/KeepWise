@@ -1,3 +1,4 @@
+import { RefundPanel } from "./RefundPanel";
 import {
   summarizeCmbBankPdfImportPayload,
   summarizeCmbBankPdfPreviewPayload,
@@ -242,7 +243,7 @@ export function ImportCenterSections({
     importResult: emlImportResult,
     summarizePreview: summarizeCmbEmlPreviewPayload,
     summarizeImport: summarizeCmbEmlImportPayload,
-    emptyHint: "请选择招行 EML 文件，或选择包含账单的目录。",
+    emptyHint: "请选择招行 信用卡 EML / PDF 文件，或选择包含账单的目录。",
   });
   const cmbPdfStatus = resolveImportFlowState({
     path: cmbPdfPath,
@@ -285,9 +286,9 @@ export function ImportCenterSections({
 
       {active ? (
         <ImportFlowCard
-          title="招行信用卡 EML 导入"
-          description="支持单个 `.eml` 文件或账单目录，点击后自动完成预检和导入。"
-          pathLabel="EML 文件 / 目录"
+          title="招行信用卡 EML / PDF 导入"
+          description="支持单份信用卡 PDF、EML 或账单目录，点击后自动完成预检和导入。"
+          pathLabel="信用卡 EML / PDF 文件 / 目录"
           pathValue={emlSourcePath}
           onPathChange={setEmlSourcePath}
           browseButtons={
@@ -341,6 +342,7 @@ export function ImportCenterSections({
         />
       ) : null}
 
+      {active ? <RefundPanel version={invalidationEpoch} changed={() => onImported("cmb-eml")} /> : null}
       {active ? (
         <section className="card panel">
           <div className="panel-header">

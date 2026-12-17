@@ -60,6 +60,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0008_unified_rules.sql",
         include_str!("../../../../db/migrations/0008_unified_rules.sql"),
     ),
+    (
+        "0009_refunds.sql",
+        include_str!("../../../../db/migrations/0009_refunds.sql"),
+    ),
 ];
 
 #[derive(Debug, Serialize)]
