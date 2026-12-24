@@ -1,6 +1,6 @@
 # KeepWise Frontend Architecture
 
-> Updated: 2026-07-16. React 19 + TypeScript 5.8 + Vite 7 frontend in `apps/keepwise-tauri`.
+> Updated: 2026-07-16. React 19 + TypeScript 5.8 + Vite 7 frontend in `src/`.
 
 ## Current Structure
 

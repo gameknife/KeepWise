@@ -1,6 +1,6 @@
 [package]
 name = "keepwise"
-version = "0.5.1"
+version = "0.6.0"
 description = "知衡 KeepWise — 本地优先的个人财务与投资工作台"
 edition = "2021"
 default-run = "keepwise"

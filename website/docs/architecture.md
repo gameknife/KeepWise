@@ -1,27 +1,51 @@
 ---
-title: 技术架构与回归保障
-description: KeepWise Tauri 2 + Rust 架构、森系手记纸本视觉体系、前端边界校验与核心差分基线测试说明
+title: 技术架构
+description: KeepWise 的目录结构、数据流动与测试，以及和 Keep Suite 共用的部分。
 ---
 
-# 技术架构与回归保障
+# 技术架构
 
-## 核心架构
+## 目录结构
 
-- **原生壳层与核心计算**：Tauri 2 + Rust stable + SQLite（`keepwise.db`），涵盖修正迪茨投资收益、FIRE 进度（支持可投资金扣除负债口径）、多源账单解析与 1080 × 1440 知衡手记海报导出。
-- **前端工程**：React 19 + TypeScript 5.8 + Vite 7，源码位于 `apps/keepwise-tauri`。
-- **共享套件集成**：
-  - `@keep-suite/tokens`：森系手记纸本浅色 / 夜读深色 × 4 套共享色板（默认 `emerald` 沉翠）与内置 `Keep Serif` 衬线字体；
-  - `@keep-suite/brand`：天平支点品牌图标与矢量 SVG 字标；
-  - `@keep-suite/ui`：`OverlayTitlebar`、`CoverPlate` 扉页、`BrandLockup`、`FocusSheet`、`CosSyncPanel` 与签名更新组件 `UpdatePrompt`；
-  - `keep-tauri-core` & `keep-sync-cos`：便携路径解析、minisign 原位自动更新与端到端加密 COS 同步。
+```text
+src/                前端：React 19、TypeScript、Vite
+src-tauri/          本机部分：Rust、Tauri 2、SQLite
+db/migrations/      账本的数据库迁移
+scripts/            打包与检查脚本
+docs/               开发文档
+website/            这个网站的内容
+CHANGELOG.md        更新日志，也是发布说明的来源
+```
 
-## 基线回归与质量防线
+## 计算都在 Rust 里
 
-KeepWise 对所有财富分析接口实施严格的工程回归锁定：
+界面只负责展示，收益、净资产、预算和 FIRE 都由 Rust 计算，账单解析与加密同步也在这一侧。
 
-- `npm run test:boundaries`：校验前端模块依赖边界，防止视图层耦合数据细节。
-- `npm run test:rust:regression`：验证 Rust 财务计算、账单解析与跨端合并回归。
-- `npm run test:diff:core`：核心分析指标差分基线比对。
-- `npm run desktop:release:check`：桌面端发布前综合核验。
+- 收益率使用修正迪茨法，把区间内的资金进出按时间加权剔除。
+- FIRE 进度按年度预算和提取率计算，可以选择先扣除全部负债。
+- 海报在前端画布上绘制，不经过网络。
 
-更多深度设计文档可直接查阅仓库内 `docs/engineering/` 与 `docs/foundation/` 目录。
+## 算错就不能发布
+
+核心分析接口的结果保存为基准。每次提交都会重新计算并逐项比较，任何一个数字变了，发布流程就会停下。
+
+```bash
+npm test                      # 模块边界与前端测试
+npm run test:rust             # Rust 测试
+npm run test:diff:core        # 核心指标与基准对比
+npm run desktop:release:check # 以上全部
+```
+
+## 与套件共用的部分
+
+知衡、知律、知脉与知序共用 [keep-suite-kit](https://github.com/gameknife/keep-suite-kit)，每个仓库只保留自己的功能：
+
+| 模块 | 提供什么 |
+| :--- | :--- |
+| `@keep-suite/brand` | 图标与字标 |
+| `@keep-suite/tokens` | 色板、字号、圆角与内置衬线字体 |
+| `@keep-suite/ui` | 窗口外壳、侧栏、页面封面、同步面板与更新提示 |
+| `@keep-suite/site` | 这个网站的外观与版式 |
+| `keep-tauri-core` | 数据位置、窗口、签名校验与原地更新 |
+| `keep-sync-cos` | 端到端加密同步 |
+| GitHub 工作流 | 检查、发布与网站部署 |

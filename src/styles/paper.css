@@ -33,8 +33,20 @@
   margin-top: 0;
 }
 
-.panel-flat-content > .preview-header:not(:first-child) {
+.panel-flat-content > .preview-header:not(:first-child),
+.preview-card + .preview-card > .preview-header:first-child {
   margin-top: 1.4rem;
+}
+
+.fire-progress-stat-grid .preview-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.fire-progress-focus-subtle code,
+.return-analysis-focus-subtle code {
+  font-family: inherit;
 }
 
 /* Phones: the mobile header already names the page, keep only the controls. */

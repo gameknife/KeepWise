@@ -20,14 +20,13 @@ Current baseline run:
 
 ## Files
 
-- Runner: `apps/keepwise-tauri/src-tauri/src/bin/kw_baseline_diff.rs`
-- Baseline: `apps/keepwise-tauri/src-tauri/tests/baseline/core_analytics_diff_regression.baseline.json`
-- Script: `apps/keepwise-tauri/scripts/validate_tauri_core_diff_regression.sh`
+- Runner: `src-tauri/src/bin/kw_baseline_diff.rs`
+- Baseline: `src-tauri/tests/baseline/core_analytics_diff_regression.baseline.json`
+- Script: `scripts/validate_tauri_core_diff_regression.sh`
 
 ## Run
 
 ```bash
-cd /Users/gameknife/github/BeyondYZYX/apps/keepwise-tauri
 npm run test:diff:core
 ```
 

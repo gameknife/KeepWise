@@ -1,122 +1,26 @@
-import { defineConfig } from 'vitepress'
+import { fileURLToPath } from 'node:url'
+import { defineSuiteSite } from '@keep-suite/site/config'
 
-const base = process.env.GITHUB_PAGES ? '/KeepWise/' : '/'
-
-export default defineConfig({
-  base,
-  title: '知衡 · KeepWise',
-  description: '知盈亏，衡资产。一个只属于你自己的家庭财富账本。',
-  srcExclude: ['README.md'],
-  ignoreDeadLinks: true,
-  head: [
-    ['link', { rel: 'icon', type: 'image/png', href: `${base}brand/appicon_keepwise.png` }],
-    ['meta', { name: 'theme-color', content: '#1f5f58' }],
-    ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:title', content: '知衡 · KeepWise — 一个只属于你自己的家庭财富账本' }],
-    ['meta', { property: 'og:description', content: '净资产、投资收益、日常收支和财务自由进度，放进同一个安静的应用里。数据只存在你自己的设备上。' }],
-    ['meta', { property: 'og:image', content: 'https://gameknife.github.io/KeepWise/screenshots/keepwise-desktop-light.png' }],
-  ],
-
-  locales: {
-    root: {
-      label: '简体中文',
-      lang: 'zh-CN',
-      themeConfig: {
-        nav: [
-          { text: '功能', link: '/#features' },
-          { text: '隐私', link: '/#privacy' },
-          { text: '下载', link: '/#download' },
-          {
-            text: '文档',
-            items: [
-              { text: '文档总览', link: '/docs/' },
-              { text: '安装与构建指南', link: '/docs/getting-started' },
-              { text: '多源账单导入与规则', link: '/docs/import-and-rules' },
-              { text: '便携账本与 COS 同步', link: '/docs/sync-and-privacy' },
-              { text: '技术架构与回归保障', link: '/docs/architecture' }
-            ]
-          }
-        ],
-        sidebar: {
-          '/docs/': [
-            {
-              text: '入门与使用',
-              items: [
-                { text: '文档总览', link: '/docs/' },
-                { text: '安装与构建指南', link: '/docs/getting-started' },
-                { text: '多源账单导入与规则', link: '/docs/import-and-rules' }
-              ]
-            },
-            {
-              text: '隐私与架构',
-              items: [
-                { text: '便携账本与 COS 同步', link: '/docs/sync-and-privacy' },
-                { text: '技术架构与回归保障', link: '/docs/architecture' }
-              ]
-            }
-          ]
-        },
-        footer: {
-          message: '知衡 KeepWise · 知系 Keep Suite',
-          copyright: 'Copyright © 2026 gameknife / KeepWise'
-        }
-      }
-    },
-    en: {
-      label: 'English',
-      lang: 'en-US',
-      link: '/en/',
-      themeConfig: {
-        nav: [
-          { text: 'Features', link: '/en/#features' },
-          { text: 'Privacy', link: '/en/#privacy' },
-          { text: 'Download', link: '/en/#download' },
-          {
-            text: 'Docs',
-            items: [
-              { text: 'Docs Overview', link: '/en/docs/' },
-              { text: 'Installation & Build', link: '/en/docs/getting-started' },
-              { text: 'Statement Import & Rules', link: '/en/docs/import-and-rules' },
-              { text: 'Portable Ledger & COS Sync', link: '/en/docs/sync-and-privacy' },
-              { text: 'Architecture & Regression', link: '/en/docs/architecture' }
-            ]
-          }
-        ],
-        sidebar: {
-          '/en/docs/': [
-            {
-              text: 'Getting Started',
-              items: [
-                { text: 'Overview', link: '/en/docs/' },
-                { text: 'Installation & Build', link: '/en/docs/getting-started' },
-                { text: 'Statement Import & Rules', link: '/en/docs/import-and-rules' }
-              ]
-            },
-            {
-              text: 'Privacy & Architecture',
-              items: [
-                { text: 'Portable Ledger & COS Sync', link: '/en/docs/sync-and-privacy' },
-                { text: 'Architecture & Regression', link: '/en/docs/architecture' }
-              ]
-            }
-          ]
-        },
-        footer: {
-          message: 'KeepWise · Part of the Keep Suite',
-          copyright: 'Copyright © 2026 gameknife / KeepWise'
-        }
-      }
-    }
+export default await defineSuiteSite({
+  app: 'keepwise',
+  root: fileURLToPath(new URL('..', import.meta.url)),
+  title: { zh: '知衡 KeepWise：看清家底、收益与自由度的家庭财富手记', en: 'KeepWise: a private household wealth journal for Windows and macOS' },
+  description: {
+    zh: '净资产、投资收益、消费与 FIRE 进度，收进一个本地桌面应用。支持招行信用卡 PDF 与邮件、银行流水、有知有行导入，数据只在你的电脑上。',
+    en: 'Net worth, investment returns, spending and FIRE progress in one local desktop app. Statements go in, clear answers come out, and the ledger stays on your computer.',
   },
-
-  themeConfig: {
-    logo: {
-      light: '/brand/icon_keepwise_light.png',
-      dark: '/brand/icon_keepwise_dark.png',
-      alt: 'KeepWise Logo'
-    },
-    socialLinks: [
-      { icon: 'github', link: 'https://github.com/gameknife/KeepWise' }
-    ]
-  }
+  docs: {
+    zh: [
+      ['安装与更新', 'getting-started'],
+      ['导入账单与规则', 'import-and-rules'],
+      ['同步与隐私', 'sync-and-privacy'],
+      ['技术架构', 'architecture'],
+    ],
+    en: [
+      ['Install and update', 'getting-started'],
+      ['Imports and rules', 'import-and-rules'],
+      ['Sync and privacy', 'sync-and-privacy'],
+      ['Architecture', 'architecture'],
+    ],
+  },
 })

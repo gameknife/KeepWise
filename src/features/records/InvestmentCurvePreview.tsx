@@ -265,9 +265,6 @@ export function InvestmentCurvePreview({
         <h3>投资收益表现</h3>
         <div className="preview-subtle">趋势与区间收益指标</div>
       </div>
-      <div className="preview-subtle">
-        统计区间：<code>{from}</code> ~ <code>{to}</code>
-      </div>
       <div className="return-analysis-stat-layout">
         <div className={`preview-stat return-analysis-focus tone-${intervalReturnToneClass}`}>
           <div className="preview-stat-label">区间收益率</div>

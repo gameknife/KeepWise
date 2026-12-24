@@ -1,82 +1,74 @@
 ---
-title: 安装、更新与构建指南
-description: KeepWise Windows 免安装单文件、macOS 通用包首次打开、内置签名自动更新与本地源码构建指南
+title: 安装与更新
+description: 在 Windows 与 macOS 上安装知衡 KeepWise，第一次打开怎么用，以及如何更新、换电脑和从源码构建。
 ---
 
-# 安装、更新与构建指南
+# 安装与更新
 
-## 下载运行
+## 下载
 
-前往 [GitHub Releases](https://github.com/gameknife/KeepWise/releases) 下载对应平台的预编译版本：
+| 系统 | 文件 | 怎么用 |
+| :--- | :--- | :--- |
+| Windows 10 / 11（x64） | [KeepWise-windows-x64.exe](https://github.com/gameknife/KeepWise/releases/latest/download/KeepWise-windows-x64.exe) | 放进一个可写的文件夹，双击打开 |
+| macOS 11+（Apple 芯片与 Intel） | [KeepWise-macos-universal.dmg](https://github.com/gameknife/KeepWise/releases/latest/download/KeepWise-macos-universal.dmg) | 打开后把应用拖进「应用程序」 |
 
-- **Windows 10/11 (x64)**：下载 `KeepWise-windows-x64.exe`，放入任意可写文件夹双击即可运行（免安装，依赖系统内置 Microsoft Edge WebView2 Runtime）。
-- **macOS 11+ (Apple 芯片 & Intel)**：下载 `KeepWise-macos-universal.dmg`，将 `KeepWise.app` 拖入「应用程序」文件夹。
+Windows 版使用系统自带的 WebView2，不需要安装程序。旧版本和校验文件在 [GitHub Releases](https://github.com/gameknife/KeepWise/releases)。
 
-> **macOS 首次打开提示**：应用暂未经过 Apple 公证。请在「访达」中右键点按 `KeepWise.app` → 选择「打开」；如系统仍提示“已损坏”，请在终端执行 `xattr -cr /Applications/KeepWise.app`。
+::: tip macOS 第一次打开
+应用还没有经过 Apple 公证。请在「访达」里右键点按 KeepWise，再选「打开」。如果仍提示「已损坏」，在终端执行：
 
-## 内置签名自动更新
+```bash
+xattr -cr /Applications/KeepWise.app
+```
+:::
 
-KeepWise 桌面端内置基于 `keep-tauri-core` 的原位自动更新器：
+## 第一次打开
 
-- 启动时自动检查 GitHub Releases 的 `latest.json` 清单，发现新版本后由内置 `UpdatePrompt` 提示安装；
-- 下载后使用编译内置的知系公钥校验 `minisign` 签名，未通过校验绝不替换；
-- **Windows / macOS** 均支持原位原子替换，升级过程完整保留本地 `keepwise.db` 与同步配置。
+1. 打开后先到 **数据与规则 → 账户目录**，确认有哪些账户；没有的话，点侧栏的 **记一笔** 新增第一笔投资快照或资产估值。
+2. 手边有账单，就在 **数据与规则 → 账单导入** 里选文件。导入前会先预检，重复的内容不会写入第二遍。
+3. 回到 **财富总览**，净资产和资产构成已经算好了。
+
+## 更新
+
+启动时会检查新版本，点「更新并重启」就会原地替换，数据不受影响。下载的文件会先校验签名，对不上就不会安装。每个版本改了什么，见 [更新日志](/changelog)。
+
+## 数据放在哪
+
+账本是一个 SQLite 文件 `keepwise.db`。默认放在系统的应用数据目录；如果程序旁边已经有 `keepwise.db` 或名为 `keepwise.portable` 的空文件，就改用程序所在文件夹，整个文件夹拷走即可换电脑。
 
 ## 从源码构建
 
-### 前置依赖
-
-- Node.js 20+、Rust stable（MSVC x64 / macOS / Linux 工具链）
-- 同级目录检出共享套件仓库 [keep-suite-kit](https://github.com/gameknife/keep-suite-kit)：
+需要 Node.js 22、Rust stable，以及放在同一级目录的 [keep-suite-kit](https://github.com/gameknife/keep-suite-kit)。
 
 ```bash
-git clone https://github.com/gameknife/keep-suite-kit.git ../keep-suite-kit
-cd ../keep-suite-kit && npm install && npm run build
+git clone https://github.com/gameknife/keep-suite-kit.git
+git clone https://github.com/gameknife/KeepWise.git
+cd keep-suite-kit && npm install && npm run build
+cd ../KeepWise && npm install
+npx tauri dev
 ```
 
-### 本地开发与测试
+提交前运行：
 
 ```bash
-cd apps/keepwise-tauri
-npm install
-
-# 启动桌面开发模式
-npm run tauri:dev
-
-# 前端构建与单元测试
 npm run build
-npm run test:frontend
-
-# Rust 单元测试
-npm run test:rust
+npm test  # 边界检查与前端单元测试
+npm run test:rust  # Rust 测试
+npm run desktop:release:check  # 发布前的完整检查（含核心指标基线对比）
 ```
 
-完整回归检查（Bash 环境）：
-
-```bash
-cd apps/keepwise-tauri
-npm run test:boundaries
-npm run test:rust:regression
-npm run test:diff:core
-npm run desktop:release:check
-```
-
-### 构建 Windows 单文件便携版
+打包成单个程序，Windows 用 PowerShell，macOS 与 Linux 用 `./scripts/build-app.sh`：
 
 ```powershell
-cd apps/keepwise-tauri
-.\scripts\build_keepwise_portable.ps1
+.\scripts\build-app.ps1
 ```
 
-产物输出为 `apps/keepwise-tauri/dist-portable/KeepWise.exe`（已开启 `tauri/custom-protocol` 内嵌前端资源）。
+### Android
 
-### Android 构建
-
-前置要求：JDK 17、Android SDK / NDK、`adb` 与 Rust target `aarch64-linux-android`。
+手机界面目前需要自己构建，没有提供安装包。需要 JDK 17、Android SDK / NDK 与 Rust 目标 `aarch64-linux-android`。
 
 ```bash
-cd apps/keepwise-tauri
 npx tauri android init
-python ../../../keep-suite-kit/scripts/sync-app-icons.py
+python ../keep-suite-kit/scripts/sync-app-icons.py
 npx tauri android build
 ```

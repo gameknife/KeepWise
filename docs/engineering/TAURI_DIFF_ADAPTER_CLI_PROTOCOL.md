@@ -7,7 +7,7 @@
 `npm run test:diff:core` builds and runs:
 
 ```
-apps/keepwise-tauri/src-tauri/src/bin/kw_baseline_diff.rs
+src-tauri/src/bin/kw_baseline_diff.rs
 ```
 
 The runner:
@@ -21,7 +21,7 @@ The runner:
 ## Baseline
 
 ```
-apps/keepwise-tauri/src-tauri/tests/baseline/core_analytics_diff_regression.baseline.json
+src-tauri/tests/baseline/core_analytics_diff_regression.baseline.json
 ```
 
 The baseline is a frozen behavior snapshot, not an external oracle. If a future analytics fix intentionally changes output, regenerate and review this file in the same change.

@@ -1,23 +1,51 @@
 ---
-title: Architecture & Regression Guarantees
-description: Tauri 2 + Rust finance engine, paper-toned Keep Suite UI, boundary validation, and regression gates in KeepWise
+title: Architecture
+description: How KeepWise is laid out, how data flows, how it is tested and what it shares with the Keep Suite.
 ---
 
-# Architecture & Regression Guarantees
+# Architecture
 
-## Core Stack
+## Layout
 
-- **Native Shell & Analytics Core**: Tauri 2 + Rust stable + SQLite (`keepwise.db`), covering Modified Dietz returns, FIRE projections (with optional liability deduction), native statement parsers, and 1080 × 1440 share poster export.
-- **Frontend**: React 19 + TypeScript 5.8 + Vite 7 (`apps/keepwise-tauri`).
-- **Keep Suite Kit Integration**:
-  - `@keep-suite/tokens`: Paper Light / Night Dark × 4 shared palettes (default `emerald`) and bundled `Keep Serif` typography;
-  - `@keep-suite/brand`: Balance-beam app icons and vector SVG wordmarks;
-  - `@keep-suite/ui`: `OverlayTitlebar`, `CoverPlate`, `BrandLockup`, `FocusSheet`, `CosSyncPanel`, and `UpdatePrompt`;
-  - `keep-tauri-core` & `keep-sync-cos`: Portable paths, minisign in-place auto-updater, and end-to-end encrypted COS sync.
+```text
+src/                Frontend: React 19, TypeScript, Vite
+src-tauri/          Native side: Rust, Tauri 2, SQLite
+db/migrations/      Ledger database migrations
+scripts/            Packaging and checks
+docs/               Development notes
+website/            The content of this website
+CHANGELOG.md        Release notes, used on GitHub and here
+```
 
-## Verification Gates
+## The arithmetic lives in Rust
 
-- `npm run test:boundaries`: Enforces frontend module boundaries.
-- `npm run test:rust:regression`: Verifies Rust financial computation, parsing, and sync merge regressions.
-- `npm run test:diff:core`: Validates core metrics against locked regression baselines.
-- `npm run desktop:release:check`: Full pre-release desktop verification pipeline.
+The interface only displays results. Returns, net worth, budgets and FIRE are calculated in Rust, which also parses statements and encrypts sync data.
+
+- Returns use the modified Dietz method, which takes out cash flows weighted by time.
+- FIRE progress follows your annual budget and withdrawal rate, optionally after all liabilities.
+- Posters are drawn on a local canvas and never touch the network.
+
+## A wrong number stops the release
+
+Results of the core analytics are stored as baselines. Every change recalculates and compares them one by one, and a single difference blocks the release.
+
+```bash
+npm test                      # module boundaries and frontend tests
+npm run test:rust             # Rust tests
+npm run test:diff:core        # core figures against the baseline
+npm run desktop:release:check # everything above
+```
+
+## Shared with the suite
+
+KeepWise, KeepPace, KeepFlow and KeepDesk all build on [keep-suite-kit](https://github.com/gameknife/keep-suite-kit), so each repository only holds its own features:
+
+| Module | Provides |
+| :--- | :--- |
+| `@keep-suite/brand` | Icons and wordmarks |
+| `@keep-suite/tokens` | Palettes, type scale, radii and the bundled serif |
+| `@keep-suite/ui` | Window shell, sidebar, page covers, sync panel and update prompt |
+| `@keep-suite/site` | The look and layout of this website |
+| `keep-tauri-core` | Data locations, windows, signature checks and in-place updates |
+| `keep-sync-cos` | End-to-end encrypted sync |
+| GitHub workflows | Checks, releases and website deployment |

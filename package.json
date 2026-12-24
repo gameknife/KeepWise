@@ -1,7 +1,7 @@
 {
   "name": "keepwise",
   "private": true,
-  "version": "0.5.1",
+  "version": "0.6.0",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -11,12 +11,12 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
+    "test": "npm run test:boundaries && npm run test:frontend",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "test:rust:regression": "bash scripts/validate_tauri_desktop_rust_regression.sh",
     "test:diff:core": "bash scripts/validate_tauri_core_diff_regression.sh",
     "test:boundaries": "bash scripts/validate_frontend_boundaries.sh",
     "test:frontend": "vitest run",
-    "tauri:dev": "tauri dev",
     "desktop:release:check": "bash scripts/validate_tauri_desktop_release_check.sh"
   },
   "dependencies": {

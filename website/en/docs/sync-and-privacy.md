@@ -1,9 +1,9 @@
 ---
-title: Portable Ledger & Encrypted COS Sync
+title: Sync and privacy
 description: Portable vs. standard storage modes, CSP boundaries, and multi-device COS sync in KeepWise
 ---
 
-# Portable Ledger & Encrypted COS Sync
+# Sync and privacy
 
 ## Storage Modes
 

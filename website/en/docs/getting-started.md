@@ -1,75 +1,74 @@
 ---
-title: Install, Updates & Build Guide
-description: Download KeepWise portable builds, signed in-place auto-updates, and build from source for desktop and Android
+title: Install and update
+description: Install KeepWise on Windows or macOS, take the first steps, update, move to another computer or build from source.
 ---
 
-# Install, Updates & Build Guide
+# Install and update
 
-## Download & Run
+## Download
 
-Download the latest release from [GitHub Releases](https://github.com/gameknife/KeepWise/releases):
+| System | File | What to do |
+| :--- | :--- | :--- |
+| Windows 10 / 11 (x64) | [KeepWise-windows-x64.exe](https://github.com/gameknife/KeepWise/releases/latest/download/KeepWise-windows-x64.exe) | Put it in a writable folder and open it |
+| macOS 11+ (Apple silicon and Intel) | [KeepWise-macos-universal.dmg](https://github.com/gameknife/KeepWise/releases/latest/download/KeepWise-macos-universal.dmg) | Open it and drag the app to Applications |
 
-- **Windows 10/11 (x64)**: Download `KeepWise-windows-x64.exe`, drop it into any writable folder and double-click to launch (portable, relies on the built-in Microsoft Edge WebView2 Runtime).
-- **macOS 11+ (Apple silicon & Intel)**: Download `KeepWise-macos-universal.dmg` and drag `KeepWise.app` into Applications.
+The Windows version uses the built-in WebView2, so there is no installer. Older versions and checksums are on [GitHub Releases](https://github.com/gameknife/KeepWise/releases). The interface is in Chinese.
 
-> **First launch on macOS**: The app is not notarized by Apple yet. Right-click `KeepWise.app` in Finder and choose **Open** (or run `xattr -cr /Applications/KeepWise.app` if macOS reports it as damaged).
-
-## Signed Built-in Updates
-
-Desktop builds ship with an in-place updater powered by `keep-tauri-core`:
-
-- Checks GitHub Releases (`latest.json`) on startup and prompts through the built-in `UpdatePrompt`.
-- Verifies every download against the embedded Keep Suite `minisign` public key before installing.
-- Replaces the `.exe` or `.app` bundle atomically in place while preserving your local `keepwise.db` ledger and sync config.
-
-## Build from Source
-
-### Prerequisites
-
-- Node.js 20+ and Rust stable toolchain
-- Sibling checkout of [keep-suite-kit](https://github.com/gameknife/keep-suite-kit):
+::: tip First launch on macOS
+The app is not notarised by Apple yet. Right-click KeepWise in Finder and choose **Open**. If macOS still says it is damaged, run:
 
 ```bash
-git clone https://github.com/gameknife/keep-suite-kit.git ../keep-suite-kit
-cd ../keep-suite-kit && npm install && npm run build
+xattr -cr /Applications/KeepWise.app
+```
+:::
+
+## First steps
+
+1. Go to **数据与规则 → 账户目录** (Data and rules → Accounts) to review your accounts, or press **记一笔** (Quick entry) in the sidebar to add a first investment snapshot or asset valuation.
+2. If you have a statement, choose the file under **数据与规则 → 账单导入** (Import). It is checked first, and anything already imported is skipped.
+3. Return to **财富总览** (Overview). Your net worth and asset mix are ready.
+
+## Updates
+
+The app looks for a new version when it starts. Choose **更新并重启** (Update and restart) and it replaces itself in place, leaving your data alone. Every download is checked against a signature and is not installed if it doesn’t match.
+
+## Where your data lives
+
+The ledger is a single SQLite file, `keepwise.db`. It normally lives in the system’s application data folder. If `keepwise.db` or an empty file named `keepwise.portable` sits next to the program, that folder is used instead, and copying the folder moves everything.
+
+## Build from source
+
+You need Node.js 22, stable Rust and [keep-suite-kit](https://github.com/gameknife/keep-suite-kit) checked out next to the app.
+
+```bash
+git clone https://github.com/gameknife/keep-suite-kit.git
+git clone https://github.com/gameknife/KeepWise.git
+cd keep-suite-kit && npm install && npm run build
+cd ../KeepWise && npm install
+npx tauri dev
 ```
 
-### Local Development & Tests
+Before committing:
 
 ```bash
-cd apps/keepwise-tauri
-npm install
-npm run tauri:dev
 npm run build
-npm run test:frontend
-npm run test:rust
+npm test  # boundary checks and frontend unit tests
+npm run test:rust  # Rust tests
+npm run desktop:release:check  # everything required before a release, including baseline figures
 ```
 
-Extended regression suites (Bash):
-
-```bash
-npm run test:boundaries
-npm run test:rust:regression
-npm run test:diff:core
-npm run desktop:release:check
-```
-
-### Windows Portable Build
+To package a single program, use PowerShell on Windows, or `./scripts/build-app.sh` on macOS and Linux:
 
 ```powershell
-cd apps/keepwise-tauri
-.\scripts\build_keepwise_portable.ps1
+.\scripts\build-app.ps1
 ```
 
-Outputs `apps/keepwise-tauri/dist-portable/KeepWise.exe` with embedded frontend assets (`tauri/custom-protocol`).
+### Android
 
-### Android Build
-
-Requires JDK 17, Android SDK/NDK, `adb`, and Rust target `aarch64-linux-android`.
+The phone interface has no published package yet, so you build it yourself with JDK 17, the Android SDK / NDK and the Rust target `aarch64-linux-android`.
 
 ```bash
-cd apps/keepwise-tauri
 npx tauri android init
-python ../../../keep-suite-kit/scripts/sync-app-icons.py
+python ../keep-suite-kit/scripts/sync-app-icons.py
 npx tauri android build
 ```

@@ -6,51 +6,52 @@ Personal finance tool: import bank/investment data, analyze wealth, track budget
 ## Repository Layout
 
 ```
-apps/keepwise-tauri/          # Main (only) application
-  src/main.tsx                # Entry + RootErrorBoundary
-  src/App.tsx                 # Thin default export forwarding to ./app/App
-  src/app/App.tsx             # Main product shell and feature assembly
-  src/app/{helpers,summaries,requestBuilders,amountFormatting}.ts
-  src/api/desktop/            # Domain IPC clients, contracts, and sole invoke entry
-  src/features/<domain>/      # Feature sections, previews, modals, layout
-  src/hooks/                  # Shared React hooks
-  src/types/app.ts            # Shared frontend app types
-  src/utils/value.ts          # Safe value helpers for loose payload edges
-  src/styles/                 # Ordered modular CSS layers
-  src-tauri/src/              # Rust backend (domain modules plus smaller flat domains)
-    lib.rs                    # Module declarations + pub use re-exports
-    commands.rs               # Health ping, app metadata, paths
-    ledger_db.rs              # SQLite migration & DB path resolution
-    investment/               # Returns, curves, benchmark, repository, commands
-    wealth/                   # Overview, curve, commands
-    budget/                   # Budget, income, consumption, FIRE
-    imports/{yzxy,cmb_eml,cmb_pdf}/
-    sync/                     # Config, crypto, S3, snapshot, merge, reconcile
-    analysis_export/          # Snapshot, file, CLI, OpenAI-compatible pipeline
-    error.rs                  # Internal AppError/AppResult pilot
-    rules_management.rs       # CSV-based rule CRUD
-    bin/kw_migration_adapter.rs  # CLI adapter for diff regression
-  scripts/                    # Tauri build/validation shell scripts
+src/main.tsx                  # Entry + RootErrorBoundary
+src/App.tsx                   # Thin default export forwarding to ./app/App
+src/app/App.tsx               # Main product shell and feature assembly
+src/app/{helpers,summaries,requestBuilders,amountFormatting}.ts
+src/api/desktop/              # Domain IPC clients, contracts, and sole invoke entry
+src/features/<domain>/        # Feature sections, previews, modals, layout
+src/hooks/                    # Shared React hooks
+src/types/app.ts              # Shared frontend app types
+src/utils/value.ts            # Safe value helpers for loose payload edges
+src/styles/                   # Ordered modular CSS layers
+src-tauri/src/                # Rust backend (domain modules plus smaller flat domains)
+  lib.rs                      # Module declarations + pub use re-exports
+  commands.rs                 # Health ping, app metadata, paths
+  ledger_db.rs                # SQLite migration & DB path resolution
+  investment/                 # Returns, curves, benchmark, repository, commands
+  wealth/                     # Overview, curve, commands
+  budget/                     # Budget, income, consumption, FIRE
+  imports/{yzxy,cmb_eml,cmb_pdf}/
+  refunds.rs                  # Cross-format dedupe and refund matching
+  sync/                       # Config, crypto, S3, snapshot, merge, reconcile
+  analysis_export/            # Snapshot, file, CLI, OpenAI-compatible pipeline
+  error.rs                    # Internal AppError/AppResult pilot
+  rules_management.rs         # CSV-based rule CRUD
+  bin/kw_baseline_diff.rs     # CLI adapter for diff regression
+scripts/                      # Packaging and validation scripts
+website/                      # Website content (theme lives in keep-suite-kit/packages/site)
+CHANGELOG.md                  # Release notes; also shown on the website and GitHub Releases
 db/migrations/                # SQLite migration SQL files (0001-0007)
 docs/engineering/             # Architecture & runbook docs
 ```
 
 ## Build & Dev Commands
 
-All npm commands run from `apps/keepwise-tauri/`:
+Run everything from the repository root. `../keep-suite-kit` must be checked out and built first:
 
 ```bash
 npm run tauri dev              # Start dev (Vite + Rust hot-reload)
 npm run build                  # Frontend only: tsc && vite build
-npm run tauri:build            # Full production bundle
-npm run tauri:build:debug      # Debug production bundle
-npm run tauri:build:mac        # macOS app + dmg only
+.\scripts\build-app.ps1        # Windows: single-file KeepWise.exe
+./scripts/build-app.sh         # macOS / Linux package
 ```
 
 ## Test Commands
 
 ```bash
-# All Rust unit tests (52 discovered: 51 active + 1 ignored)
+# All Rust unit tests (56 discovered: 55 active + 1 ignored)
 npm run test:rust
 # Equivalent: cargo test --manifest-path src-tauri/Cargo.toml
 
@@ -69,6 +70,7 @@ npm run test:rust:regression
 npm run test:diff:core
 
 # Frontend unit/controller tests and architecture boundaries
+npm test                       # both of the following
 npm run test:frontend
 npm run test:boundaries
 
@@ -79,9 +81,11 @@ npm run desktop:release:check
 ## CI/CD
 
 GitHub Actions at `.github/workflows/`:
-- `tauri-desktop-check.yml` - Auto on PR/push: frontend build, cargo check, rust regression, diff regression
-- `tauri-desktop-release-candidate.yml` - Manual: version check + RC bundle
-- `tauri-desktop-release-signed-macos-template.yml` - Manual: signing + notarization
+- `ci.yml` - Auto on PR/push: frontend build, tests, rust regression, diff regression
+- `release.yml` - Push a `v*` tag: build, sign and publish Windows + macOS
+- `deploy-website.yml` - Push to `main` touching the website: deploy GitHub Pages
+
+All three call reusable workflows in `gameknife/keep-suite-kit/.github/workflows/`.
 
 ## TypeScript Code Style
 

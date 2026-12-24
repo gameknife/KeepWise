@@ -1,59 +1,36 @@
-# Tauri Desktop Build Runbook (Current)
+# 桌面端构建手册
 
-## 目标
-
-提供桌面端本地构建、回归检查、RC 准备的最短路径。
+所有命令都在仓库根目录运行，并需要同级目录有构建好的 `keep-suite-kit`。Windows 上的 `.sh` 脚本请用 Git Bash。
 
 ## 本地开发
 
 ```bash
-cd /Users/gameknife/github/BeyondYZYX/apps/keepwise-tauri
-npm run tauri dev
+npm install
+npx tauri dev
 ```
 
-## 发布前检查（推荐必跑）
+## 发布前检查
 
 ```bash
-cd /Users/gameknife/github/BeyondYZYX/apps/keepwise-tauri
 npm run desktop:release:check
 ```
 
-该命令会覆盖：
-- Rust 回归子集
-- 核心 4 接口差分回归
-- 前端构建
-- Rust `cargo check`
+依次运行 Rust 回归子集、核心接口差分回归、前端构建与 `cargo check`。报告写在 `.artifacts/tauri-desktop-check/`。
 
-本地摘要产物目录：
-- `/Users/gameknife/github/BeyondYZYX/.artifacts/tauri-desktop-check/`
+## 本地打包
 
-## 本地构建产物（未签名）
-
-```bash
-bash /Users/gameknife/github/BeyondYZYX/apps/keepwise-tauri/scripts/build_keepwise_desktop_local.sh
+```powershell
+.\scripts\build-app.ps1      # Windows，得到 KeepWise.exe
 ```
 
-产物输出目录：
-- `/Users/gameknife/github/BeyondYZYX/.artifacts/desktop-builds/<artifact_prefix>/`
-
-脚本会生成：
-- `artifact_inventory.txt`
-- `build_meta.json`
-
-## 发布草稿准备（版本/changelog）
-
 ```bash
-cd /Users/gameknife/github/BeyondYZYX/apps/keepwise-tauri
-npm run desktop:release:prepare -- 0.2.0-rc.1
+./scripts/build-app.sh       # macOS 与 Linux
 ```
 
-可选：`--write-version`（会写入版本号）
+## GitHub Actions
 
-产物目录：
-- `/Users/gameknife/github/BeyondYZYX/.artifacts/releases/...`
+三个工作流都只有几行，步骤写在 `keep-suite-kit/.github/workflows/`，四个应用共用。
 
-## CI Workflows（当前）
-
-- `tauri-desktop-check`：自动检查（PR / main）
-- `tauri-desktop-release-candidate`：手动 RC 构建（未签名）
-- `tauri-desktop-release-signed-macos-template`：签名/公证模板流程（手动）
+- `ci.yml`：推送与 PR 时检查前端、Rust 与差分回归
+- `release.yml`：推送 `v*` 标签后构建、签名并发布
+- `deploy-website.yml`：官网内容变化后部署
