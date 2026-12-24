@@ -31,8 +31,6 @@ type SortableHeaderButtonProps = {
 export function ConsumptionOverviewPreview({
   data,
   appSettings,
-  selectedYear,
-  onYearChange,
   flat = false,
   onExcludeTransaction,
   onConfirmTransactionReview,
@@ -47,8 +45,6 @@ export function ConsumptionOverviewPreview({
 }: {
   data: unknown;
   appSettings?: { consumptionExcludeNeedsReviewByDefault?: boolean };
-  selectedYear: string;
-  onYearChange: (year: string) => void;
   flat?: boolean;
   onExcludeTransaction?: (id: string, action: "exclude" | "restore", reason: string) => Promise<void>;
   onConfirmTransactionReview?: (id: string) => Promise<void>;
@@ -117,10 +113,6 @@ export function ConsumptionOverviewPreview({
     confidence: typeof row.confidence === "number" && Number.isFinite(row.confidence) ? row.confidence : 0,
     sourcePath: typeof row.source_path === "string" ? row.source_path : "",
   }));
-
-  const availableYears = readArray(data, "available_years")
-    .map((v) => (typeof v === "string" ? v : ""))
-    .filter((v) => v.length === 4);
 
   const reviewCount = readNumber(data, "needs_review_count");
   const allExpenseCategoryOptions = readArray(data, "all_expense_categories")
@@ -364,32 +356,6 @@ export function ConsumptionOverviewPreview({
 
   const content = (
     <>
-      {availableYears.length > 0 ? (
-        <div className="query-form-grid query-form-grid-compact">
-          <label className="field">
-            <span>年份</span>
-            <select
-              value={selectedYear}
-              onChange={(e) => {
-                onYearChange(e.target.value);
-                setSelectedMonth("");
-                setSelectedCategories([]);
-                setSelectedMerchants([]);
-                setNeedsReviewOnly(false);
-                setTxPage(0);
-              }}
-            >
-              <option value="">全部年份</option>
-              {availableYears.map((year) => (
-                <option key={year} value={year}>
-                  {year}年
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      ) : null}
-
       <div className="consumption-filter-bar">
         <div className="consumption-filter-row">
           <div className="consumption-filter-inline">

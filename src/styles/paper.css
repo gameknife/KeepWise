@@ -29,6 +29,14 @@
   border-color: transparent;
 }
 
+.panel-flat-content > :first-child {
+  margin-top: 0;
+}
+
+.panel-flat-content > .preview-header:not(:first-child) {
+  margin-top: 1.4rem;
+}
+
 /* Phones: the mobile header already names the page, keep only the controls. */
 .mobile-shell .kw-page-cover {
   padding: 0;
@@ -77,7 +85,7 @@
 .subcard h3,
 .history-drawer-title-row h3 {
   font-family: var(--kw-font-serif);
-  font-size: 18px;
+  font-size: var(--ks-fs-title);
   font-weight: 600;
   letter-spacing: 0.04em;
   line-height: 1.35;

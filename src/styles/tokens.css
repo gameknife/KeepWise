@@ -81,9 +81,6 @@
   --shadow-modal: var(--ks-shadow-modal);
   --shadow-subtle: 0 1px 2px rgba(48, 52, 36, 0.05);
 
-  --kw-scroll-track: transparent;
-  --kw-scroll-thumb: color-mix(in srgb, var(--ks-muted) 30%, transparent);
-  --kw-scroll-thumb-hover: color-mix(in srgb, var(--ks-muted) 52%, transparent);
 
   color-scheme: light;
 }
@@ -131,8 +128,6 @@
 
 * {
   box-sizing: border-box;
-  scrollbar-width: thin;
-  scrollbar-color: var(--kw-scroll-thumb) var(--kw-scroll-track);
 }
 
 body,
@@ -144,36 +139,9 @@ body,
   color: var(--text-primary);
 }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-
 select option,
 select optgroup {
   background: var(--bg-surface);
   color: var(--text-primary);
 }
 
-*::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
-}
-
-*::-webkit-scrollbar-track {
-  background: var(--kw-scroll-track);
-}
-
-*::-webkit-scrollbar-thumb {
-  background: var(--kw-scroll-thumb);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: var(--kw-scroll-thumb-hover);
-  background-clip: content-box;
-}

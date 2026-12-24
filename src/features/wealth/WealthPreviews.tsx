@@ -333,7 +333,7 @@ function WealthStackedTrendChart({
         {xTicks.map((idx) => (
           <g key={`x-tick-${idx}`}>
             <line x1={toX(idx)} x2={toX(idx)} y1={margin.top + innerH} y2={margin.top + innerH + 4} className="stacked-axis-line" />
-            <text x={toX(idx)} y={margin.top + innerH + 18} textAnchor="middle" className="stacked-axis-label">
+            <text x={toX(idx)} y={margin.top + innerH + 18} textAnchor={idx === 0 ? "start" : idx === enriched.length - 1 ? "end" : "middle"} className="stacked-axis-label">
               {enriched[idx].label.length >= 10 ? enriched[idx].label.slice(5) : enriched[idx].label}
             </text>
           </g>

@@ -580,7 +580,7 @@ export function LineAreaChart({
               y2={margin.top + innerH + 6}
               className="line-area-axis-tick"
             />
-            <text x={tick.x} y={effectiveHeight - 14} className="line-area-axis-label line-area-axis-label-x" textAnchor="middle">
+            <text x={tick.x} y={effectiveHeight - 14} className="line-area-axis-label line-area-axis-label-x" textAnchor={tick.x < margin.left + 20 ? "start" : tick.x > margin.left + innerW - 20 ? "end" : "middle"}>
               {tick.label}
             </text>
           </g>

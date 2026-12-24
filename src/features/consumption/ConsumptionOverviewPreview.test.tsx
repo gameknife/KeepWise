@@ -13,8 +13,6 @@ it("同名商户合并筛选与金额，保留原编号搜索和分类", () => {
   const view = render(
     <ConsumptionOverviewPreview
       data={{ transactions }}
-      selectedYear="2026"
-      onYearChange={() => {}}
       onMerchantCategoryChange={change}
       formatCentsShort={cents => ((cents ?? 0) / 100).toFixed(2)}
       PreviewStat={() => null}

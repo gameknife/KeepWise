@@ -1,6 +1,7 @@
 import { formatCentsShort, maskAmountValueByLabel, signedMetricTone } from "../../app/amountFormatting";
 import { makeEnterToQueryHandler } from "../../app/helpers";
 import { type AppSettings, type ProductTabKey } from "../../types/app";
+import { readArray } from "../../utils/value";
 import { BudgetItemsPreview, BudgetMonthlyReviewPreview, BudgetOverviewPreview, FireProgressPreview } from "../budget/BudgetFirePreviews";
 import { type useBudgetController } from "../budget/useBudgetController";
 import { ConsumptionOverviewPreview } from "../consumption/ConsumptionOverviewPreview";
@@ -78,16 +79,30 @@ export function WorkspaceContentPanels({
   } = budgetController;
 
   if (activeTab === "consumption-analysis") {
+    const consumptionYears = readArray(consumptionOverviewResult, "available_years").filter(
+      (year): year is string => typeof year === "string" && year.length === 4,
+    );
     return (
       <div className="stack">
-        <PageCover title="消费分析" sub="分类结构、趋势与交易明细" />
+        <PageCover title="消费分析" sub="分类结构、趋势与交易明细">
+          {consumptionYears.length > 0 ? (
+            <label className="inline-year-picker">
+              <span>年份</span>
+              <select value={consumptionYear} onChange={(event) => setConsumptionYear(event.target.value)}>
+                <option value="">全部</option>
+                {consumptionYears.map((year) => (
+                  <option key={year} value={year}>{year}年</option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </PageCover>
         <section className="card panel panel-flat-content panel-consumption-analysis">
           {consumptionOverviewError ? <div className="inline-error" role="alert">{consumptionOverviewError}</div> : null}
           <ConsumptionOverviewPreview
+            key={consumptionYear}
             data={consumptionOverviewResult}
             appSettings={appSettings}
-            selectedYear={consumptionYear}
-            onYearChange={setConsumptionYear}
             flat
             formatCentsShort={formatCentsShort}
             PreviewStat={PreviewStat}
