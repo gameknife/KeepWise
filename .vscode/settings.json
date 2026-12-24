@@ -1,5 +1,5 @@
 {
   "rust-analyzer.linkedProjects": [
-    "apps/keepwise-tauri/src-tauri/Cargo.toml"
+    "src-tauri/Cargo.toml"
   ]
 }

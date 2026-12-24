@@ -1,16 +1,31 @@
-# macOS / Python cache
-.DS_Store
-__pycache__/
-*.py[cod]
-
-# Build / CI artifacts
+# Dependencies / build output
+node_modules/
+dist/
+dist-portable/
+target/
+/src-tauri/gen/schemas/
+/KeepWise.exe
+/KeepWise.app/
 .artifacts/
-apps/keepwise-tauri/dist-portable/
+website/.vitepress/dist/
+website/.vitepress/cache/
 
-# Local databases / temp
+# Local databases / user data
 /data/
+/.private/
+/.keepwise-sync/
+*.db
 *.log
 /url
 
 # Local-only test fixtures containing real PII (each developer supplies their own)
-apps/keepwise-tauri/src-tauri/tests/fixtures/cmb_eml/
+src-tauri/tests/fixtures/cmb_eml/
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.DS_Store
+__pycache__/
+*.py[cod]
