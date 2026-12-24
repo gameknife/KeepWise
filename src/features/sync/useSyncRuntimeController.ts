@@ -1,4 +1,5 @@
 import { startTransition, useEffect, useRef, useState } from "react";
+import { type SyncIndicatorState } from "@keep-suite/ui";
 
 import {
   syncPollRemoteUpdate,
@@ -202,16 +203,20 @@ export function useSyncRuntimeController({
     };
   }, [status?.configured, quickBusy]);
 
-  const quickState: "syncing" | "pending" | "synced" = quickBusy || status?.syncing
+  const quickState: SyncIndicatorState = quickBusy || status?.syncing
     ? "syncing"
-    : !status?.configured || pendingLocalWrite
-      ? "pending"
-      : "synced";
+    : !status?.configured
+      ? "unconfigured"
+      : pendingLocalWrite
+        ? "pending"
+        : "ok";
   const quickTitle = quickState === "syncing"
     ? "同步中..."
-    : quickState === "pending"
-      ? status?.configured ? "有本地更新待同步，点击立即同步" : "未配置云同步，点击前往设置"
-      : "已同步";
+    : quickState === "unconfigured"
+      ? "未配置云同步，点击前往设置"
+      : quickState === "pending"
+        ? "有本地更新待同步，点击立即同步"
+        : "已同步";
 
   return {
     status,
@@ -230,7 +235,6 @@ export function useSyncRuntimeController({
     markLocalMutation: () => setPendingLocalWrite(true),
     quickState,
     quickTitle,
-    quickAriaLabel: quickState === "syncing" ? "同步中" : quickState === "pending" ? "待同步" : "已同步",
     handleQuickIndicatorClick,
   };
 }

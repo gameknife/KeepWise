@@ -99,7 +99,7 @@ export function WealthOverviewSection({
 
   return (
     <div className="stack">
-      <PageCover title="财富总览" sub="净资产、结构与财富曲线">
+      <PageCover front title="财富总览" sub="净资产、结构与财富曲线">
         <div className="page-header-controls">
           <div className="segmented-control" role="group" aria-label="时间区间">
             {RANGE_OPTIONS.map((opt) => (

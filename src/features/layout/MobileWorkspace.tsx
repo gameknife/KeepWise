@@ -1,7 +1,8 @@
-import { BrandLockup, CoverPlate, chineseDateLabel } from "@keep-suite/ui";
+import { ChevronLeft } from "lucide-react";
+import { BrandLockup, CoverPlate, UtilityCluster, chineseDateLabel } from "@keep-suite/ui";
 import { type ProductTabDef, type ProductTabKey } from "../../types/app";
 import { WorkspaceNavIcon } from "./WorkspaceNavIcon";
-import { WorkspaceTools, type WorkspaceToolProps } from "./WorkspaceTools";
+import { type WorkspaceToolProps } from "./WorkspaceSidebar";
 
 type HomeMetric = {
   label: string;
@@ -24,12 +25,8 @@ export function MobileWorkspaceHeader({
     <header className="mobile-workspace-header">
       {tab ? (
         <div className="mobile-workspace-heading">
-          <button type="button" className="sidebar-tool-btn" onClick={onBack} aria-label="返回首页">
-            <span className="sidebar-tool-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m15 5-7 7 7 7" />
-              </svg>
-            </span>
+          <button type="button" className="ks-tool-btn" onClick={onBack} aria-label="返回首页">
+            <ChevronLeft size={20} strokeWidth={2} />
           </button>
           <div>
             <h1>{tab.label}</h1>
@@ -41,7 +38,7 @@ export function MobileWorkspaceHeader({
           <BrandLockup appId="keepwise" theme={resolvedTheme} iconSize={28} wordmarkHeight={30} />
         </div>
       )}
-      <WorkspaceTools className="mobile-workspace-tools" {...tools} />
+      <UtilityCluster {...tools} theme={resolvedTheme} hideThemeToggle className="mobile-workspace-tools" />
     </header>
   );
 }

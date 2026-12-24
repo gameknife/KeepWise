@@ -14,7 +14,7 @@ const PALETTE_OPTIONS: Array<{
 }> = [
   {
     value: "emerald",
-    title: "翡翠私行",
+    title: "沉翠",
     desc: "默认 · 纸白底色 + 深青翠玉",
     heroGrad: "#dfe9e5",
     accent: "#1f5f58",
@@ -22,7 +22,7 @@ const PALETTE_OPTIONS: Array<{
   },
   {
     value: "warm",
-    title: "晨曦暖金",
+    title: "赭金",
     desc: "燕麦纸白 / 胡桃夜色 + 赭石暖金",
     heroGrad: "#eee2cf",
     accent: "#8a5526",
@@ -30,7 +30,7 @@ const PALETTE_OPTIONS: Array<{
   },
   {
     value: "cobalt",
-    title: "极光蓝调",
+    title: "墨蓝",
     desc: "纸白底色 / 深夜墨色 + 沉静墨蓝",
     heroGrad: "#e2e5ef",
     accent: "#34477e",
@@ -38,7 +38,7 @@ const PALETTE_OPTIONS: Array<{
   },
   {
     value: "sage",
-    title: "森系苔绿",
+    title: "森绿",
     desc: "知系共享 · 纸白底色 + 森林苔绿",
     heroGrad: "#e3eadb",
     accent: "#2f5a3e",

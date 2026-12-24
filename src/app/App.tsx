@@ -10,10 +10,10 @@ import { useBudgetController } from "../features/budget/useBudgetController";
 import { useConsumptionController } from "../features/consumption/useConsumptionController";
 import { useInvestmentController } from "../features/investment/useInvestmentController";
 import { DesktopTitlebar } from "../features/layout/DesktopTitlebar";
-import { UpdatePrompt } from "@keep-suite/ui";
+import { SuiteShell, UpdatePrompt } from "@keep-suite/ui";
 import { keepwiseUpdateApi } from "../api/desktop/updater";
 import { MobileHomeGrid, MobileWorkspaceHeader } from "../features/layout/MobileWorkspace";
-import { WorkspaceSidebar } from "../features/layout/WorkspaceSidebar";
+import { WorkspaceSidebar, type WorkspaceToolProps } from "../features/layout/WorkspaceSidebar";
 import { WorkspaceContentPanels } from "../features/layout/WorkspaceContentPanels";
 import { AppGlobalModals } from "../features/modals/AppGlobalModals";
 import { type ShareKind } from "../features/share/posterModel";
@@ -198,130 +198,148 @@ function App() {
 
   const accountSelectOptionsLoading =
     accountCatalogController.selectBusy && accountCatalogController.selectOptions.length === 0;
-  const workspaceTools = {
-    openSettings: () => setSettingsOpen(true),
-    openShare: () => setShareOpen(true),
-    amountPrivacyMasked,
-    togglePrivacy: () => setAmountPrivacyMasked((value) => !value),
-    syncQuickState: syncController.quickState,
-    syncQuickTitle: syncController.quickTitle,
-    syncQuickAriaLabel: syncController.quickAriaLabel,
-    handleQuickSyncIndicatorClick: syncController.handleQuickIndicatorClick,
+  const workspaceTools: WorkspaceToolProps = {
+    syncState: syncController.quickState,
+    syncTitle: syncController.quickTitle,
+    onSyncClick: () => void syncController.handleQuickIndicatorClick(),
+    onToggleTheme: toggleThemeMode,
+    privacyMasked: amountPrivacyMasked,
+    onTogglePrivacy: () => setAmountPrivacyMasked((value) => !value),
+    onShare: () => setShareOpen(true),
+    onOpenSettings: () => setSettingsOpen(true),
   };
 
-  return (
-    <main className={`app-shell ${isMobileMode ? "mobile-shell" : ""}`}>
-      <DesktopTitlebar isMobileMode={isMobileMode} />
-      {"__TAURI_INTERNALS__" in window && <UpdatePrompt api={keepwiseUpdateApi} appName="知衡" />}
-      <div className={`workspace-layout ${!isMobileMode && sidebarCollapsed ? "sidebar-collapsed" : ""} ${appSettings.uiMotionEnabled ? "" : "motion-disabled"}`}>
-        {isMobileMode ? (
-          <MobileWorkspaceHeader
-            tab={mobileTabMeta}
-            resolvedTheme={resolvedTheme}
-            onBack={goMobileHome}
-            tools={workspaceTools}
-          />
-        ) : (
-          <WorkspaceSidebar
-            sidebarCollapsed={sidebarCollapsed}
-            setSidebarCollapsed={setSidebarCollapsed}
-            resolvedTheme={resolvedTheme}
-            tabs={PRODUCT_TABS}
-            activeTab={activeTab}
-            onOpenQuickEntry={manualEntryController.openInvestment}
-            setActiveTab={setActiveTab}
-            tools={{ ...workspaceTools, theme: { resolved: resolvedTheme, toggle: toggleThemeMode } }}
-          />
-        )}
+  const overlays = (
+    <>
+      <AppGlobalModals
+        manualEntry={manualEntryController}
+        accounts={accountCatalogController}
+        sync={syncController}
+        settingsOpen={settingsOpen}
+        setSettingsOpen={setSettingsOpen}
+        appSettings={appSettings}
+        setAppSettings={setAppSettings}
+      />
 
-        <AppGlobalModals
-          manualEntry={manualEntryController}
-          accounts={accountCatalogController}
-          sync={syncController}
-          settingsOpen={settingsOpen}
-          setSettingsOpen={setSettingsOpen}
-          appSettings={appSettings}
-          setAppSettings={setAppSettings}
+      {shareOpen ? (
+        <Suspense fallback={null}>
+          <SharePosterSheet
+            open={shareOpen}
+            initialKind={(isMobileHome ? undefined : SHARE_KIND_BY_TAB[activeTab]) ?? "annual"}
+            resolvedTheme={resolvedTheme}
+            appSettings={appSettings}
+            isMobile={isMobileMode}
+            currentYearText={currentYearText}
+            onClose={() => setShareOpen(false)}
+          />
+        </Suspense>
+      ) : null}
+    </>
+  );
+
+  const pages = isMobileHome ? (
+    <MobileHomeGrid
+      tabs={MOBILE_TABS}
+      metrics={mobileHomeMetrics}
+      onSelectTab={openMobileTab}
+      onOpenInvestment={manualEntryController.openInvestment}
+      onOpenAsset={manualEntryController.openAsset}
+    />
+  ) : (
+    <div className={isMobileMode ? "workspace-content" : "ks-page"} key={isMobileMode ? activeTab : "desktop"}>
+      <WealthOverviewSection
+        isActive={activeTab === "wealth-overview"}
+        controller={wealthController}
+        recordsController={recordsController}
+        manualEntryController={manualEntryController}
+        accountSelectOptions={accountCatalogController.selectOptions}
+      />
+
+      <ReturnAnalysisSection
+        isActive={activeTab === "return-analysis"}
+        controller={investmentController}
+        recordsController={recordsController}
+        manualEntryController={manualEntryController}
+        accountSelectOptions={accountCatalogController.selectOptions}
+        accountSelectOptionsLoading={accountSelectOptionsLoading}
+      />
+
+      <WorkspaceContentPanels
+        activeTab={activeTab}
+        consumptionController={consumptionController}
+        budgetController={budgetController}
+        appSettings={appSettings}
+      />
+
+      <Suspense fallback={<section className="card panel">模块加载中...</section>}>
+        <DataManagementSection
+          isActive={activeTab === "data-management"}
+          invalidationEpoch={ledgerVersion}
+          onImported={() => {
+            void databaseController.refreshStatus();
+            notifyLocalMutation();
+          }}
+          onRulesChanged={notifyLocalMutation}
+          accountCatalogController={accountCatalogController}
+          databaseController={databaseController}
         />
 
-        {shareOpen ? (
-          <Suspense fallback={null}>
-            <SharePosterSheet
-              open={shareOpen}
-              initialKind={(isMobileHome ? undefined : SHARE_KIND_BY_TAB[activeTab]) ?? "annual"}
-              resolvedTheme={resolvedTheme}
-              appSettings={appSettings}
-              isMobile={isMobileMode}
+        {activeTab === "export-analysis" ? (
+          <div className="stack">
+            <PageCover title="导出快照" sub="生成并导出 Markdown 资产快照" />
+            <AnalysisExportSection
+              isActive
               currentYearText={currentYearText}
-              onClose={() => setShareOpen(false)}
+              defaultHideAmounts={amountPrivacyMasked}
+              fireWithdrawalRate={appSettings.fireWithdrawalRate}
+              fireDeductLiabilities={appSettings.fireDeductLiabilities}
             />
-          </Suspense>
-        ) : null}
-
-        {isMobileHome ? (
-          <MobileHomeGrid
-            tabs={MOBILE_TABS}
-            metrics={mobileHomeMetrics}
-            onSelectTab={openMobileTab}
-            onOpenInvestment={manualEntryController.openInvestment}
-            onOpenAsset={manualEntryController.openAsset}
-          />
-        ) : (
-          <div className="workspace-content" key={isMobileMode ? activeTab : "desktop"}>
-            <WealthOverviewSection
-              isActive={activeTab === "wealth-overview"}
-              controller={wealthController}
-              recordsController={recordsController}
-              manualEntryController={manualEntryController}
-              accountSelectOptions={accountCatalogController.selectOptions}
-            />
-
-            <ReturnAnalysisSection
-              isActive={activeTab === "return-analysis"}
-              controller={investmentController}
-              recordsController={recordsController}
-              manualEntryController={manualEntryController}
-              accountSelectOptions={accountCatalogController.selectOptions}
-              accountSelectOptionsLoading={accountSelectOptionsLoading}
-            />
-
-            <WorkspaceContentPanels
-              activeTab={activeTab}
-              consumptionController={consumptionController}
-              budgetController={budgetController}
-              appSettings={appSettings}
-            />
-
-            <Suspense fallback={<section className="card panel">模块加载中...</section>}>
-              <DataManagementSection
-                isActive={activeTab === "data-management"}
-                invalidationEpoch={ledgerVersion}
-                onImported={() => {
-                  void databaseController.refreshStatus();
-                  notifyLocalMutation();
-                }}
-                onRulesChanged={notifyLocalMutation}
-                accountCatalogController={accountCatalogController}
-                databaseController={databaseController}
-              />
-
-              {activeTab === "export-analysis" ? (
-                <div className="stack">
-                  <PageCover title="导出快照" sub="生成并导出 Markdown 资产快照" />
-                  <AnalysisExportSection
-                    isActive
-                    currentYearText={currentYearText}
-                    defaultHideAmounts={amountPrivacyMasked}
-                    fireWithdrawalRate={appSettings.fireWithdrawalRate}
-                    fireDeductLiabilities={appSettings.fireDeductLiabilities}
-                  />
-                </div>
-              ) : null}
-            </Suspense>
           </div>
-        )}
-      </div>
-    </main>
+        ) : null}
+      </Suspense>
+    </div>
+  );
+
+  return (
+    <>
+      <DesktopTitlebar isMobileMode={isMobileMode} />
+      {"__TAURI_INTERNALS__" in window ? <UpdatePrompt api={keepwiseUpdateApi} appName="知衡" /> : null}
+      {isMobileMode ? (
+        <main className="app-shell mobile-shell">
+          <div className={`workspace-layout ${appSettings.uiMotionEnabled ? "" : "motion-disabled"}`}>
+            <MobileWorkspaceHeader
+              tab={mobileTabMeta}
+              resolvedTheme={resolvedTheme}
+              onBack={goMobileHome}
+              tools={workspaceTools}
+            />
+            {overlays}
+            {pages}
+          </div>
+        </main>
+      ) : (
+        <SuiteShell
+          collapsed={sidebarCollapsed}
+          scrollKey={activeTab}
+          motionDisabled={!appSettings.uiMotionEnabled}
+          sidebar={
+            <WorkspaceSidebar
+              collapsed={sidebarCollapsed}
+              onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
+              resolvedTheme={resolvedTheme}
+              tabs={PRODUCT_TABS}
+              activeTab={activeTab}
+              onSelectTab={setActiveTab}
+              onOpenQuickEntry={manualEntryController.openInvestment}
+              tools={workspaceTools}
+            />
+          }
+        >
+          {overlays}
+          {pages}
+        </SuiteShell>
+      )}
+    </>
   );
 }
 

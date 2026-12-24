@@ -6,33 +6,6 @@
    ========================================================================== */
 
 /* ── Page cover (PageCover → kit CoverPlate) ── */
-.kw-page-cover {
-  min-height: 0;
-  padding: 26px 30px 24px;
-  align-items: flex-end;
-}
-
-/* KeepWise keeps its page controls on the right, so the fern grows mid-plate. */
-.kw-page-cover .ks-cover-fern {
-  right: auto;
-  left: 24%;
-}
-
-.kw-page-cover .ks-cover-twig {
-  left: 52%;
-}
-
-.kw-page-cover .ks-cover-title {
-  margin-top: 10px;
-  font-size: 27px;
-  letter-spacing: 0.04em;
-}
-
-.kw-page-cover .ks-cover-sub {
-  margin-top: 4px;
-  font-size: 13.5px;
-}
-
 .kw-page-cover .page-header-controls {
   gap: 0.65rem;
 }
@@ -84,76 +57,6 @@
   box-shadow: none;
 }
 
-/* ── Shell & sidebar ── */
-.workspace-layout {
-  grid-template-columns: 232px minmax(0, 1fr);
-}
-
-.workspace-sidebar {
-  backdrop-filter: none;
-  border-right-color: var(--border-hairline);
-}
-
-.workspace-brand-mark {
-  background: var(--kw-accent);
-  box-shadow: none;
-  color: var(--kw-on-accent);
-}
-
-.sidebar-quick-entry-btn {
-  height: 40px;
-  border-radius: 10px;
-  color: var(--kw-on-accent);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-}
-
-.sidebar-quick-entry-btn:hover {
-  transform: none;
-}
-
-.tab-nav {
-  gap: 0.2rem;
-}
-
-.tab-nav-btn {
-  height: 42px;
-  padding: 0 12px;
-  font-size: 14px;
-}
-
-.tab-nav-btn.active {
-  background: var(--bg-plate);
-  color: var(--text-primary);
-  font-weight: 600;
-  box-shadow: none;
-}
-
-.tab-nav-btn.active .tab-nav-icon {
-  color: var(--kw-accent-text);
-}
-
-.tab-nav-divider {
-  background: var(--border-hairline);
-}
-
-.workspace-sidebar-footer {
-  border-top-color: var(--border-hairline);
-}
-
-.sidebar-tool-btn.active {
-  background: var(--bg-plate);
-  color: var(--kw-accent-text);
-}
-
-.sync-status-dot.dot-pending {
-  background: var(--tone-amber-text);
-}
-
-.workspace-content {
-  padding: 1.75rem 2rem 2.4rem;
-}
-
 .stack {
   gap: 1.15rem;
 }
@@ -182,7 +85,7 @@
 
 .sparkline-title {
   font-family: var(--kw-font-serif);
-  font-size: 15px;
+  font-size: var(--ks-fs-md);
   font-weight: 600;
   letter-spacing: 0.03em;
 }
@@ -345,13 +248,13 @@
 }
 
 .mobile-shell .wealth-kpi-value {
-  font-size: 1.02rem;
+  font-size: var(--ks-fs-lg);
 }
 
 .refund-panel details {
   border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
   padding: 12px 0;
-  font-size: 13px;
+  font-size: var(--ks-fs-sm);
 }
 .refund-panel summary { cursor: pointer; overflow-wrap: anywhere; }
 .refund-panel summary strong { margin: 0 18px; font-variant-numeric: tabular-nums; }
